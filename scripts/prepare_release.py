@@ -290,12 +290,55 @@ def get_commit_subjects(last_release_ref: str) -> list[str]:
     return [line for line in output.splitlines() if line.strip()]
 
 
-def prepare(bump: str) -> tuple[str, str, str]:
+def detect_existing_release_state(
+    current_version: str,
+    last_release_version: str,
+    changelog: str,
+    current_tag_exists: bool,
+    resume_completed: bool = False,
+) -> str | None:
+    first_section = re.search(
+        r"(?m)^Version: (\\d+\\.\\d+\\.\\d+)$",
+        changelog,
+    )
+    if not first_section or first_section.group(1) != current_version:
+        return None
+
+    current = parse_version(current_version)
+    last_release = parse_version(last_release_version)
+
+    if resume_completed and current_tag_exists and current == last_release:
+        return "already-published"
+
+    if not current_tag_exists and current > last_release:
+        return "pending"
+
+    return None
+
+
+def prepare(
+    bump: str,
+    resume_completed: bool = False,
+) -> tuple[str, str, str, str]:
     info = json.loads(INFO_PATH.read_text(encoding="utf-8"))
     current_version = info.get("version")
     parse_version(current_version)
 
     last_release_version, last_release_ref = resolve_last_release()
+    old_changelog = CHANGELOG_PATH.read_text(encoding="utf-8")
+    current_tag_exists = bool(git("tag", "--list", f"v{current_version}"))
+    existing_state = detect_existing_release_state(
+        current_version,
+        last_release_version,
+        old_changelog,
+        current_tag_exists,
+        resume_completed,
+    )
+    if existing_state == "already-published":
+        return current_version, "", last_release_version, existing_state
+    if existing_state == "pending":
+        return current_version, "", last_release_version, existing_state
+
     target_version = select_release_version(
         current_version,
         last_release_version,
@@ -309,7 +352,6 @@ def prepare(bump: str) -> tuple[str, str, str]:
     subjects = get_commit_subjects(last_release_ref)
     section = generate_changelog_section(target_version, subjects)
 
-    old_changelog = CHANGELOG_PATH.read_text(encoding="utf-8")
     if re.search(
         rf"(?m)^Version: {re.escape(target_version)}$",
         old_changelog,
@@ -326,7 +368,7 @@ def prepare(bump: str) -> tuple[str, str, str]:
         encoding="utf-8",
     )
 
-    return target_version, f"release/v{target_version}", last_release_version
+    return target_version, f"release/v{target_version}", last_release_version, "prepared"
 
 
 def main() -> int:
@@ -336,10 +378,18 @@ def main() -> int:
         choices=("auto", "patch", "minor", "major"),
         default="auto",
     )
+    parser.add_argument(
+        "--resume-completed",
+        action="store_true",
+        help="treat a completed release as a successful retry instead of starting the next release",
+    )
     args = parser.parse_args()
 
     try:
-        version, branch, last_release_version = prepare(args.bump)
+        version, branch, last_release_version, state = prepare(
+            args.bump,
+            resume_completed=args.resume_completed,
+        )
     except (OSError, json.JSONDecodeError, RuntimeError, ValueError) as error:
         print(f"FAIL: {error}", file=sys.stderr)
         return 1
@@ -348,6 +398,7 @@ def main() -> int:
         f"version={version}\n"
         f"branch={branch}\n"
         f"last_release_version={last_release_version}\n"
+        f"state={state}\n"
     )
     github_output = os.environ.get("GITHUB_OUTPUT")
     if github_output:
