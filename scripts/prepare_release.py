@@ -334,10 +334,13 @@ def prepare(
         current_tag_exists,
         resume_completed,
     )
-    if existing_state == "already-published":
-        return current_version, "", last_release_version, existing_state
-    if existing_state == "pending":
-        return current_version, "", last_release_version, existing_state
+    if existing_state in {"already-published", "pending"}:
+        return (
+            current_version,
+            f"release/v{current_version}",
+            last_release_version,
+            existing_state,
+        )
 
     target_version = select_release_version(
         current_version,
