@@ -1,4 +1,13 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.2.8
+Date: 04. 12. 2026
+
+  Features:
+    - Choose between a movable clock and one docked in Factorio's top-left mod GUI.
+    - Switch layouts using the shortcut-bar button or the Display mode setting.
+    - Show or hide the clock independently of its selected layout.
+    - The floating clock retains its position when switching layouts.
+---------------------------------------------------------------------------------------------------
 Version: 0.1.0
   Major Features:
     - Initial release for Factorio 2.1.
