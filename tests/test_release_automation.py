@@ -9,6 +9,7 @@ import sys
 import tempfile
 import unittest
 import zipfile
+from unittest.mock import patch
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -16,9 +17,11 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from prepare_release import (  # noqa: E402
     CHANGELOG_SEPARATOR,
+    RELEASE_PATHS,
     bump_version,
     detect_existing_release_state,
     generate_changelog_section,
+    get_commit_subjects,
     select_release_version,
 )
 from publish_mod import (  # noqa: E402
@@ -55,6 +58,25 @@ class VersionTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             select_release_version("0.1.0", "0.2.8", "auto")
 
+
+
+
+class ChangelogSourceTests(unittest.TestCase):
+    @patch("prepare_release.git")
+    def test_changelog_only_uses_shipped_mod_files(self, git_mock) -> None:
+        git_mock.return_value = "Implement docked clock display"
+        self.assertEqual(
+            get_commit_subjects("v0.1.0"),
+            ["Implement docked clock display"],
+        )
+        git_mock.assert_called_once_with(
+            "log",
+            "--no-merges",
+            "--format=%s",
+            "v0.1.0..HEAD",
+            "--",
+            *RELEASE_PATHS,
+        )
 
 
 class PendingReleaseTests(unittest.TestCase):
