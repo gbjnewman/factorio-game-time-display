@@ -218,7 +218,7 @@ jobs:
                 --base main \
                 --head "$RELEASE_BRANCH" \
                 --title "Release v$RELEASE_VERSION [mod-portal-release]" \
-                --body "Automated release of version $RELEASE_VERSION. The exact release commit has passed the full CI workflow, including Factorio headless runtime tests. This PR is merged automatically after the required checks pass.")
+                --body "Automated release of version $RELEASE_VERSION. The exact release commit has passed the full CI workflow, including Factorio headless runtime tests. This PR is merged automatically after the required checks pass.")"
               PR_NUMBER="${PR_URL##*/}"
             fi
 
