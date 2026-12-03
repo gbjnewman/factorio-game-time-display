@@ -17,6 +17,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from prepare_release import (  # noqa: E402
     CHANGELOG_SEPARATOR,
     bump_version,
+    detect_existing_release_state,
     generate_changelog_section,
     select_release_version,
 )
@@ -53,6 +54,56 @@ class VersionTests(unittest.TestCase):
     def test_auto_rejects_repository_behind_release(self) -> None:
         with self.assertRaises(RuntimeError):
             select_release_version("0.1.0", "0.2.8", "auto")
+
+
+
+class PendingReleaseTests(unittest.TestCase):
+    def test_merged_but_unpublished_release_is_resumed(self) -> None:
+        changelog = (
+            f"{CHANGELOG_SEPARATOR}\\n"
+            "Version: 0.2.8\\n"
+            "Date: 03. 12. 2026\\n"
+        )
+        self.assertEqual(
+            detect_existing_release_state(
+                "0.2.8",
+                "0.1.0",
+                changelog,
+                current_tag_exists=False,
+            ),
+            "pending",
+        )
+
+    def test_completed_release_is_not_bumped_on_workflow_retry(self) -> None:
+        changelog = (
+            f"{CHANGELOG_SEPARATOR}\\n"
+            "Version: 0.2.8\\n"
+            "Date: 03. 12. 2026\\n"
+        )
+        self.assertEqual(
+            detect_existing_release_state(
+                "0.2.8",
+                "0.2.8",
+                changelog,
+                current_tag_exists=True,
+                resume_completed=True,
+            ),
+            "already-published",
+        )
+
+    def test_unmerged_release_branch_is_not_mistaken_for_pending_main_release(self) -> None:
+        changelog = (
+            f"{CHANGELOG_SEPARATOR}\\n"
+            "Version: 0.1.0\\n"
+        )
+        self.assertIsNone(
+            detect_existing_release_state(
+                "0.2.8",
+                "0.1.0",
+                changelog,
+                current_tag_exists=False,
+            )
+        )
 
 
 class ChangelogTests(unittest.TestCase):
@@ -178,6 +229,32 @@ class PortalReleaseStateTests(unittest.TestCase):
     def test_empty_portal_release_history_is_rejected(self) -> None:
         with self.assertRaises(RuntimeError):
             validate_portal_release_state([], "0.2.8", "0.1.0")
+
+
+    def test_matching_existing_candidate_is_allowed_for_safe_retry(self) -> None:
+        releases = [
+            {"version": "0.1.0", "sha1": "previous"},
+            {"version": "0.2.8", "sha1": "abcdef"},
+        ]
+        validate_portal_release_state(
+            releases,
+            "0.2.8",
+            "0.1.0",
+            candidate_sha1="ABCDEF",
+        )
+
+    def test_existing_candidate_with_different_zip_is_rejected(self) -> None:
+        releases = [
+            {"version": "0.1.0", "sha1": "previous"},
+            {"version": "0.2.8", "sha1": "abcdef"},
+        ]
+        with self.assertRaises(RuntimeError):
+            validate_portal_release_state(
+                releases,
+                "0.2.8",
+                "0.1.0",
+                candidate_sha1="123456",
+            )
 
 
 
