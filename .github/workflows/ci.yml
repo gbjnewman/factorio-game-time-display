@@ -33,8 +33,15 @@ jobs:
           find . -type f -name '*.lua' -not -path './.git/*' -print0 \
             | xargs -0 -r -n 1 luac5.2 -p
 
+      - name: Run release automation unit tests
+        run: python3 -m unittest discover -s tests -p 'test_*.py' -v
+
       - name: Validate metadata, assets, localisation and build package
         run: python3 scripts/validate_mod.py --package-dir dist
+
+      - name: Validate release publisher package
+        if: github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/heads/release/')
+        run: python3 scripts/publish_mod.py --validate-only --package-dir dist
 
       - name: Run Factorio headless runtime tests
         run: python3 scripts/run_factorio_runtime_tests.py
@@ -50,10 +57,10 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-      - name: Upload test mod package
+      - name: Upload validated mod package
         uses: actions/upload-artifact@v4
         with:
-          name: factorio-game-time-display-test-package
+          name: factorio-game-time-display-package
           path: dist/*.zip
           if-no-files-found: error
           retention-days: 14

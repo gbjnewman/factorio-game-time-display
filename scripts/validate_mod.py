@@ -28,6 +28,7 @@ REQUIRED_FILES = (
     "settings.lua",
     "LICENSE",
     "thumbnail.png",
+    "changelog.txt",
     "locale/en/default.cfg",
     "graphics/shortcut/clock-24.png",
     "graphics/shortcut/clock-56.png",
@@ -219,6 +220,84 @@ def check_runtime_cadence() -> None:
     print("PASS: performance cadence (60-tick clock updates, hourly position checks, no every-tick handler)")
 
 
+
+def check_changelog(info: dict) -> int:
+    path = ROOT / "changelog.txt"
+    content = path.read_text(encoding="utf-8")
+
+    if "\t" in content:
+        fail("changelog.txt must not contain tabs")
+    if any(line.rstrip() != line for line in content.splitlines()):
+        fail("changelog.txt contains trailing whitespace")
+
+    lines = content.splitlines()
+    separator = "-" * 99
+    if not lines or lines[0] != separator:
+        fail("changelog.txt must start with exactly 99 dashes")
+
+    sections: list[list[str]] = []
+    current: list[str] | None = None
+    for line in lines:
+        if line == separator:
+            if current is not None:
+                sections.append(current)
+            current = []
+        else:
+            if current is None:
+                fail("changelog.txt contains text before its first version section")
+            current.append(line)
+
+    if current is not None:
+        sections.append(current)
+
+    versions: list[tuple[int, int, int]] = []
+    for section_number, section in enumerate(sections, 1):
+        if not section or not section[0].startswith("Version: "):
+            fail(f"Changelog section {section_number} is missing its Version line")
+
+        version_text = section[0].removeprefix("Version: ")
+        if not VERSION_PATTERN.fullmatch(version_text):
+            fail(f"Invalid changelog version in section {section_number}: {version_text!r}")
+        version = tuple(int(part) for part in version_text.split("."))
+        if version == (0, 0, 0) or any(part > 65535 for part in version):
+            fail(f"Changelog version is outside Factorio's supported range: {version_text}")
+        if version in versions:
+            fail(f"Duplicate changelog version: {version_text}")
+        if versions and version >= versions[-1]:
+            fail("Changelog version sections must be ordered newest to oldest")
+        versions.append(version)
+
+        category_seen = False
+        date_seen = False
+        for line in section[1:]:
+            if not line:
+                continue
+            if line.startswith("Date: "):
+                if date_seen or category_seen or line == "Date: ":
+                    fail(f"Invalid Date line in changelog version {version_text}")
+                date_seen = True
+            elif line.startswith("  ") and not line.startswith("   ") and line.endswith(":"):
+                category_seen = True
+            elif line.startswith("    - "):
+                if not category_seen:
+                    fail(f"Changelog entry has no category in version {version_text}")
+            elif line.startswith("      ") and not line.startswith("       ") and category_seen:
+                continue
+            else:
+                fail(f"Invalid changelog line in version {version_text}: {line!r}")
+
+    if not versions:
+        fail("changelog.txt contains no version sections")
+    current_version = tuple(int(part) for part in info["version"].split("."))
+    if versions[0] > current_version:
+        fail(
+            "Newest changelog version is newer than info.json: "
+            f"{'.'.join(map(str, versions[0]))} > {info['version']}"
+        )
+
+    return len(versions)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -235,6 +314,7 @@ def main() -> int:
         assets = check_assets()
         localisation = check_localisation()
         check_runtime_cadence()
+        changelog_versions = check_changelog(info)
         package_path = package_mod(info, args.package_dir.resolve())
     except (OSError, ValueError, zipfile.BadZipFile) as error:
         print(f"FAIL: {error}", file=sys.stderr)
@@ -248,6 +328,7 @@ def main() -> int:
     print(f"PASS: metadata ({info['name']} {info['version']}, Factorio {info['factorio_version']})")
     print(f"PASS: required mod files and {len(assets)} referenced asset(s)")
     print(f"PASS: {len(localisation)} referenced localisation key(s)")
+    print(f"PASS: changelog ({changelog_versions} version section(s))")
     print(f"PASS: package structure ({display_path})")
     return 0
 
