@@ -1,0 +1,45 @@
+name: Update Mod Portal Information
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: Apply the listing update (unchecked = preview only)
+        type: boolean
+        required: true
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: game-time-display-portal-info
+  cancel-in-progress: false
+
+jobs:
+  information:
+    name: Update listing information
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Preview or update the Mod Portal listing
+        env:
+          APPLY: ${{ inputs.apply }}
+          FACTORIO_MOD_PORTAL_EDIT_API_KEY: ${{ secrets.FACTORIO_MOD_PORTAL_EDIT_API_KEY }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+            echo "::error::Run this workflow from main."
+            exit 1
+          fi
+          if [[ "$APPLY" == "true" ]]; then
+            python3 scripts/update_mod_portal_info.py --apply
+          else
+            python3 scripts/update_mod_portal_info.py
+          fi
