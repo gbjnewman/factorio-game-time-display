@@ -179,6 +179,18 @@ local function apply_display(player)
     local player_state = get_player_state(player)
     local frame = player.gui.screen[GUI_FRAME_NAME]
 
+    -- The per-player mod setting hides the clock without changing its mode.
+    if not settings.get_player_settings(player)[DISPLAY_ENABLED_SETTING].value then
+        if frame then
+            save_gui_location(player)
+            destroy_gui(player)
+        end
+
+        remove_docked_button(player)
+        update_shortcut_state(player, player_state.mode == "docked")
+        return
+    end
+
     if player_state.mode == "floating" then
         -- There is deliberately no clock icon in the top-left mod button flow
         -- while the clock is floating.
@@ -364,9 +376,12 @@ local function on_runtime_mod_setting_changed(event)
         return
     end
 
-    if event.setting == "game-time-display-x" or event.setting == "game-time-display-y" then
+    if event.setting == DISPLAY_ENABLED_SETTING then
+        apply_display(player)
+    elseif event.setting == "game-time-display-x" or event.setting == "game-time-display-y" then
         local player_state = get_player_state(player)
-        if player_state.mode == "floating" then
+        if player_state.mode == "floating"
+            and settings.get_player_settings(player)[DISPLAY_ENABLED_SETTING].value then
             reset_gui_location(player)
         end
     end

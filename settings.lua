@@ -15,4 +15,11 @@ data:extend({
         default_value = 0,
         order = "b"
     },
+    {
+        type = "bool-setting",
+        name = "game-time-display-enabled",
+        setting_type = "runtime-per-user",
+        default_value = true,
+        order = "c"
+    },
 })

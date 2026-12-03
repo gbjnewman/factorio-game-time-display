@@ -9,6 +9,9 @@ GUI_MODE_BUTTON_NAME = "factorio-game-time-display-mode-button"
 -- Shortcut bar button used to switch between floating and docked layouts.
 SHORTCUT_NAME = "game-time-display-toggle"
 
+-- Per-player setting controlling whether the clock is displayed.
+DISPLAY_ENABLED_SETTING = "game-time-display-enabled"
+
 -- Legacy GUI names from previous versions; removed during configuration migration.
 LEGACY_GUI_BUTTON_NAME = "factorio-game-time-display-button"
 LEGACY_GUI_TOGGLE_BUTTON_NAME = "factorio-game-time-display-toggle-button"
