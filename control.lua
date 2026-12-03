@@ -63,10 +63,10 @@ function create_gui(player)
 
     local frame = player.gui.screen.add{
         type = "frame",
-        name = GUI_FRAME_NAME
+        name = GUI_FRAME_NAME,
+        direction = "horizontal"
     }
 
-    frame.direction = "horizontal"
     frame.style.padding = {0, 6, 0, 6}
 
     local label = frame.add{
