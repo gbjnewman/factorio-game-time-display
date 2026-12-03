@@ -1,9 +1,9 @@
 {
     "name": "factorio-game-time-display",
-    "version": "0.2.6",
+    "version": "0.2.7",
     "title": "Game Time Display",
     "author": "Pybren",
-    "description": "Displays elapsed in-game time in a movable window or docked in the top-left mod GUI button cluster, with an optional visibility setting.",
+    "description": "Displays elapsed in-game time in a movable window or docked in the top-left mod GUI button cluster, configurable through mod settings or the shortcut bar.",
     "dependencies": [
         "base >= 2.1.2"
     ],

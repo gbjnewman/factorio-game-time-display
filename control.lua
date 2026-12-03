@@ -11,13 +11,17 @@ local function get_player_state(player)
         storage.ptplus[player.name] = player_state
     end
 
-    -- Preserve the selected layout across saves and upgrades.
-    -- Older versions also stored "visible"; it is intentionally ignored now.
-    if player_state.mode ~= "floating" and player_state.mode ~= "docked" then
-        player_state.mode = "floating"
-    end
-
+    -- Older versions stored the selected layout in player_state.mode.
+    -- Version 0.2.7 migrates that value into the runtime-per-user setting.
     return player_state
+end
+
+local function get_display_mode(player)
+    local mode = settings.get_player_settings(player)[DISPLAY_MODE_SETTING].value
+    if mode == "docked" then
+        return "docked"
+    end
+    return "floating"
 end
 
 local function get_clock_caption()
@@ -100,7 +104,7 @@ local function update_timer(player)
     local player_state = get_player_state(player)
     local caption = get_clock_caption()
 
-    if player_state.mode == "docked" then
+    if get_display_mode(player) == "docked" then
         local button = get_docked_button(player)
         if button then
             button.caption = caption
@@ -191,7 +195,9 @@ local function apply_display(player)
         return
     end
 
-    if player_state.mode == "floating" then
+    local display_mode = get_display_mode(player)
+
+    if display_mode == "floating" then
         -- There is deliberately no clock icon in the top-left mod button flow
         -- while the clock is floating.
         remove_docked_button(player)
@@ -334,15 +340,11 @@ local function on_lua_shortcut(event)
         return
     end
 
-    local player_state = get_player_state(player)
+    local current_mode = get_display_mode(player)
+    local next_mode = current_mode == "floating" and "docked" or "floating"
 
-    if player_state.mode == "floating" then
-        save_gui_location(player)
-        player_state.mode = "docked"
-    else
-        player_state.mode = "floating"
-    end
-
+    -- Keep the mod-menu dropdown and shortcut-bar control synchronized.
+    settings.get_player_settings(player)[DISPLAY_MODE_SETTING] = {value = next_mode}
     apply_display(player)
 end
 
@@ -376,11 +378,11 @@ local function on_runtime_mod_setting_changed(event)
         return
     end
 
-    if event.setting == DISPLAY_ENABLED_SETTING then
+    if event.setting == DISPLAY_ENABLED_SETTING
+        or event.setting == DISPLAY_MODE_SETTING then
         apply_display(player)
     elseif event.setting == "game-time-display-x" or event.setting == "game-time-display-y" then
-        local player_state = get_player_state(player)
-        if player_state.mode == "floating"
+        if get_display_mode(player) == "floating"
             and settings.get_player_settings(player)[DISPLAY_ENABLED_SETTING].value then
             reset_gui_location(player)
         end
@@ -391,7 +393,15 @@ local function on_configuration_changed()
     storage.ptplus = storage.ptplus or {}
 
     for _, player in pairs(game.players) do
-        -- Retain the selected layout and floating position across upgrades.
+        local player_state = storage.ptplus and storage.ptplus[player.name]
+
+        -- Migrate the saved layout from versions before the Display mode setting.
+        if player_state and (player_state.mode == "floating" or player_state.mode == "docked") then
+            settings.get_player_settings(player)[DISPLAY_MODE_SETTING] = {value = player_state.mode}
+            player_state.mode = nil
+        end
+
+        -- Retain the floating position and apply the selected setting.
         init_gui(player, true)
     end
 end

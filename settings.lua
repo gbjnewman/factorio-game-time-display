@@ -22,4 +22,12 @@ data:extend({
         default_value = true,
         order = "c"
     },
+    {
+        type = "string-setting",
+        name = "game-time-display-mode",
+        setting_type = "runtime-per-user",
+        default_value = "floating",
+        allowed_values = {"floating", "docked"},
+        order = "d"
+    },
 })

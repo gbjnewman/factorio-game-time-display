@@ -6,7 +6,8 @@ A lightweight elapsed-time display for Factorio 2.1.
 
 - Displays elapsed in-game time, measured using game ticks.
 - Updates once every 60 ticks.
-- Switch between a movable floating clock and a docked clock in Factorio's top-left mod GUI button cluster using the native shortcut bar.
+- Choose Floating or Docked in the per-player **Display mode** mod setting.
+- The native shortcut-bar icon also switches between Floating and Docked, and stays synchronized with the mod setting.
 - The docked time button is display-only; it does not switch modes when clicked.
 - The top-left mod GUI button is removed completely while the clock is floating.
 - The shortcut's enabled/disabled availability is managed through Factorio's shortcut bar configuration.
