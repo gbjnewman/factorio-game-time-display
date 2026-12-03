@@ -1,9 +1,9 @@
 {
     "name": "factorio-game-time-display",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "title": "Game Time Display",
     "author": "Pybren",
-    "description": "Displays the elapsed in-game time in a movable on-screen clock.",
+    "description": "Displays the elapsed in-game time in a floating window or the top mod button area.",
     "dependencies": ["base >= 2.1.2"],
     "factorio_version": "2.1"
 }
