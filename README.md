@@ -30,3 +30,9 @@ This is an independently maintained fork and is not affiliated with or endorsed 
 ## Licence
 
 MIT. See [LICENSE](LICENSE).
+
+## Development
+
+GitHub Actions checks Lua syntax, mod metadata, graphics references, localisation keys and the mod ZIP structure on pushes to `dev` or `main`, and on pull requests into `main`.
+
+Run `python scripts/validate_mod.py` to validate the mod and build a local ZIP in `dist/`. CI stores the ZIP as a temporary build artifact; it does not publish releases or upload to the Mod Portal.

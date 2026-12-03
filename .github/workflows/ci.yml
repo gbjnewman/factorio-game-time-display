@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - dev
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate mod
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Factorio-compatible Lua syntax checker
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends lua5.2
+
+      - name: Check Lua 5.2 syntax
+        shell: bash
+        run: |
+          test -n "$(find . -type f -name '*.lua' -not -path './.git/*' -print -quit)"
+          find . -type f -name '*.lua' -not -path './.git/*' -print0 \
+            | xargs -0 -r -n 1 luac5.2 -p
+
+      - name: Validate metadata, assets, localisation and build package
+        run: python3 scripts/validate_mod.py --package-dir dist
+
+      - name: Upload test mod package
+        uses: actions/upload-artifact@v4
+        with:
+          name: factorio-game-time-display-test-package
+          path: dist/*.zip
+          if-no-files-found: error
+          retention-days: 14
