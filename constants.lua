@@ -1,6 +1,23 @@
--- Unique GUI element names for Game Time Display.
+-- Floating clock GUI element names.
 GUI_FRAME_NAME = "factorio-game-time-display-frame"
 GUI_LABEL_NAME = "factorio-game-time-display-label"
 
--- Distance from screen edges at which the clock snaps into place.
+-- Read-only time button in Factorio's shared top-left mod GUI button flow.
+-- It exists only while the clock is docked.
+GUI_MODE_BUTTON_NAME = "factorio-game-time-display-mode-button"
+
+-- Shortcut bar button used to switch between floating and docked layouts.
+SHORTCUT_NAME = "game-time-display-toggle"
+
+-- Per-player setting controlling whether the clock is displayed.
+DISPLAY_ENABLED_SETTING = "game-time-display-enabled"
+
+-- Per-player setting controlling the floating/docked layout.
+DISPLAY_MODE_SETTING = "game-time-display-mode"
+
+-- Legacy GUI names from previous versions; removed during configuration migration.
+LEGACY_GUI_BUTTON_NAME = "factorio-game-time-display-button"
+LEGACY_GUI_TOGGLE_BUTTON_NAME = "factorio-game-time-display-toggle-button"
+
+-- Distance from screen edges at which the floating clock snaps into place.
 GUI_SNAP_MARGIN = 15
