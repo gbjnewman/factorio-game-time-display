@@ -1,5 +1,7 @@
 require "constants"
 
+local mod_gui = require("mod-gui")
+
 local function get_player_state(player)
     storage.ptplus = storage.ptplus or {}
 
@@ -9,7 +11,7 @@ local function get_player_state(player)
         storage.ptplus[player.name] = player_state
     end
 
-    -- The display is enabled by default, including when upgrading from 0.2.x.
+    -- Preserve the current display state across saves and configuration changes.
     if player_state.visible == nil then
         player_state.visible = true
     end
@@ -17,26 +19,47 @@ local function get_player_state(player)
     return player_state
 end
 
-local function update_shortcut_state(player, visible)
-    player.set_shortcut_toggled(SHORTCUT_NAME, visible)
+local function get_toggle_button(player)
+    local button_flow = mod_gui.get_button_flow(player)
+    return button_flow[GUI_TOGGLE_BUTTON_NAME]
+end
+
+local function create_toggle_button(player)
+    local button_flow = mod_gui.get_button_flow(player)
+    local player_state = get_player_state(player)
+
+    local existing_button = button_flow[GUI_TOGGLE_BUTTON_NAME]
+    if existing_button then
+        existing_button.destroy()
+    end
+
+    return button_flow.add{
+        type = "sprite-button",
+        name = GUI_TOGGLE_BUTTON_NAME,
+        sprite = "__factorio-game-time-display__/graphics/gui/clock.png",
+        style = mod_gui.button_style,
+        tooltip = {"game-time-display.toggle-tooltip"},
+        toggled = player_state.visible
+    }
+end
+
+local function update_toggle_button(player)
+    local player_state = get_player_state(player)
+    local button = get_toggle_button(player)
+
+    if not button then
+        button = create_toggle_button(player)
+    end
+
+    button.toggled = player_state.visible
 end
 
 local function destroy_legacy_embedded_button(player)
-    local top = player.gui.top
-    local button_flow = top.mod_gui_button_flow
+    local button_flow = mod_gui.get_button_flow(player)
+    local old_button = button_flow[LEGACY_GUI_BUTTON_NAME]
 
-    if not button_flow then
-        local top_frame = top.mod_gui_top_frame
-        if top_frame and top_frame.valid then
-            button_flow = top_frame.mod_gui_inner_frame
-        end
-    end
-
-    if button_flow then
-        local old_button = button_flow[LEGACY_GUI_BUTTON_NAME]
-        if old_button then
-            old_button.destroy()
-        end
+    if old_button then
+        old_button.destroy()
     end
 end
 
@@ -65,11 +88,6 @@ local function update_timer(player)
 end
 
 local function create_gui(player)
-    local existing_frame = player.gui.screen[GUI_FRAME_NAME]
-    if existing_frame then
-        existing_frame.destroy()
-    end
-
     local frame = player.gui.screen.add{
         type = "frame",
         name = GUI_FRAME_NAME
@@ -129,6 +147,8 @@ local function apply_visibility(player)
     local player_state = get_player_state(player)
     local frame = player.gui.screen[GUI_FRAME_NAME]
 
+    update_toggle_button(player)
+
     if player_state.visible then
         if not frame then
             create_gui(player)
@@ -143,14 +163,10 @@ local function apply_visibility(player)
         end
 
         update_timer(player)
-    else
-        if frame then
-            save_gui_location(player)
-            destroy_gui(player)
-        end
+    elseif frame then
+        save_gui_location(player)
+        destroy_gui(player)
     end
-
-    update_shortcut_state(player, player_state.visible)
 end
 
 local function init_gui(player, rebuild)
@@ -257,25 +273,20 @@ local function on_nth_tick_hour()
     end
 end
 
-local function on_lua_shortcut(event)
-    if event.prototype_name ~= SHORTCUT_NAME then
-        return
-    end
-
+local function on_gui_click(event)
     local player = game.players[event.player_index]
     if not player then
         return
     end
 
-    local player_state = get_player_state(player)
-    player_state.visible = not player_state.visible
-    apply_visibility(player)
-end
-
-local function on_gui_click(event)
-    if event.element.name == GUI_LABEL_NAME
+    if event.element.name == GUI_TOGGLE_BUTTON_NAME
+        and event.button == defines.mouse_button_type.left then
+        local player_state = get_player_state(player)
+        player_state.visible = not player_state.visible
+        apply_visibility(player)
+    elseif event.element.name == GUI_LABEL_NAME
         and event.button == defines.mouse_button_type.right then
-        reset_gui_location(game.players[event.player_index])
+        reset_gui_location(player)
     end
 end
 
@@ -307,8 +318,7 @@ local function on_configuration_changed()
     storage.ptplus = storage.ptplus or {}
 
     for _, player in pairs(game.players) do
-        -- Rebuild the old floating frame to remove the former Dock button.
-        -- Players who previously used embedded mode return to floating mode.
+        -- Rebuild the floating frame and replace the previous toolbar control.
         init_gui(player, true)
     end
 end
@@ -332,7 +342,6 @@ end)
 script.on_nth_tick(60, on_nth_tick_60)
 script.on_nth_tick(60 * 60 * 60, on_nth_tick_hour)
 script.on_configuration_changed(on_configuration_changed)
-script.on_event(defines.events.on_lua_shortcut, on_lua_shortcut)
 script.on_event(defines.events.on_gui_click, on_gui_click)
 script.on_event(defines.events.on_gui_location_changed, on_gui_location_changed)
 script.on_event(defines.events.on_player_display_resolution_changed, on_player_display_resolution_changed)
