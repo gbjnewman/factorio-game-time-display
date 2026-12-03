@@ -191,7 +191,7 @@ local function apply_display(player)
         end
 
         remove_docked_button(player)
-        update_shortcut_state(player, player_state.mode == "docked")
+        update_shortcut_state(player, get_display_mode(player) == "docked")
         return
     end
 
@@ -223,7 +223,7 @@ local function apply_display(player)
         ensure_docked_button(player)
     end
 
-    update_shortcut_state(player, player_state.mode == "docked")
+    update_shortcut_state(player, get_display_mode(player) == "docked")
     update_timer(player)
 end
 
@@ -289,7 +289,7 @@ end
 
 local function reposition_gui(event, player)
     local player_state = get_player_state(player)
-    if player_state.mode ~= "floating" or not player_state.loc1 then
+    if get_display_mode(player) ~= "floating" or not player_state.loc1 then
         return
     end
 
@@ -324,7 +324,7 @@ end
 local function on_nth_tick_hour()
     for _, player in pairs(game.players) do
         local player_state = storage.ptplus and storage.ptplus[player.name]
-        if player_state and player_state.mode == "floating" then
+        if player_state and get_display_mode(player) == "floating" then
             snap_gui(player)
         end
     end
@@ -349,8 +349,8 @@ local function on_lua_shortcut(event)
 end
 
 local function on_gui_click(event)
-    -- The docked time button is display-only. The shortcut bar is the sole
-    -- control for switching between floating and docked layouts.
+    -- The docked time button is display-only. The Display mode setting
+    -- and shortcut-bar control are the two ways to switch layouts.
     if event.element.name == GUI_LABEL_NAME
         and event.button == defines.mouse_button_type.right then
         reset_gui_location(game.players[event.player_index])
@@ -362,7 +362,7 @@ local function on_gui_location_changed(event)
         local player = game.players[event.player_index]
         local player_state = player and get_player_state(player)
 
-        if player_state and player_state.mode == "floating" then
+        if player_state and get_display_mode(player) == "floating" then
             snap_gui(player)
         end
     end
