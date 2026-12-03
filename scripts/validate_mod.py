@@ -197,6 +197,28 @@ def package_mod(info: dict, output_dir: Path) -> Path:
     return archive_path
 
 
+
+def check_runtime_cadence() -> None:
+    """Guard the clock's recurring work against accidental per-tick execution."""
+    source = (ROOT / "control.lua").read_text(encoding="utf-8")
+
+    if re.search(r"script\.on_event\s*\(\s*defines\.events\.on_tick\b", source):
+        fail("The mod must not register an every-tick handler for its clock")
+
+    required_registrations = (
+        ("60-tick clock update", r"script\.on_nth_tick\s*\(\s*60\s*,\s*on_nth_tick_60\s*\)"),
+        (
+            "hourly position maintenance",
+            r"script\.on_nth_tick\s*\(\s*60\s*\*\s*60\s*\*\s*60\s*,\s*on_nth_tick_hour\s*\)",
+        ),
+    )
+    for description, pattern in required_registrations:
+        if not re.search(pattern, source):
+            fail(f"Missing expected performance cadence: {description}")
+
+    print("PASS: performance cadence (60-tick clock updates, hourly position checks, no every-tick handler)")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -212,6 +234,7 @@ def main() -> int:
         check_required_files()
         assets = check_assets()
         localisation = check_localisation()
+        check_runtime_cadence()
         package_path = package_mod(info, args.package_dir.resolve())
     except (OSError, ValueError, zipfile.BadZipFile) as error:
         print(f"FAIL: {error}", file=sys.stderr)

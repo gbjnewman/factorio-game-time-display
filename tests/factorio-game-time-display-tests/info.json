@@ -1,0 +1,12 @@
+{
+    "name": "factorio-game-time-display-tests",
+    "version": "1.0.0",
+    "title": "Game Time Display Runtime Tests",
+    "author": "Pybren",
+    "description": "CI-only Factorio runtime test harness.",
+    "dependencies": [
+        "base >= 2.1.2",
+        "factorio-game-time-display"
+    ],
+    "factorio_version": "2.1"
+}

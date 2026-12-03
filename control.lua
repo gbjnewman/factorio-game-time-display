@@ -432,3 +432,120 @@ script.on_event(defines.events.on_player_display_resolution_changed, on_player_d
 script.on_event(defines.events.on_player_created, on_player_created)
 script.on_event(defines.events.on_player_joined_game, on_player_joined_game)
 script.on_event(defines.events.on_runtime_mod_setting_changed, on_runtime_mod_setting_changed)
+
+
+-- CI-only test interface. The interface is registered only when the dedicated
+-- test harness mod is active; normal gameplay has no test hooks or profiler work.
+if script.active_mods["factorio-game-time-display-tests"] then
+    local function get_test_player(player_index)
+        local player = game.get_player(player_index)
+        if not player then
+            error("Test player does not exist: " .. tostring(player_index))
+        end
+        return player
+    end
+
+    local function test_set_display_mode(player_index, mode)
+        if mode ~= "floating" and mode ~= "docked" then
+            error("Invalid test display mode: " .. tostring(mode))
+        end
+
+        local player = get_test_player(player_index)
+        settings.get_player_settings(player)[DISPLAY_MODE_SETTING] = {value = mode}
+        on_runtime_mod_setting_changed({
+            player_index = player_index,
+            setting = DISPLAY_MODE_SETTING
+        })
+    end
+
+    local function test_set_display_enabled(player_index, enabled)
+        if type(enabled) ~= "boolean" then
+            error("Test display-enabled value must be a boolean")
+        end
+
+        local player = get_test_player(player_index)
+        settings.get_player_settings(player)[DISPLAY_ENABLED_SETTING] = {value = enabled}
+        on_runtime_mod_setting_changed({
+            player_index = player_index,
+            setting = DISPLAY_ENABLED_SETTING
+        })
+    end
+
+    remote.add_interface("game-time-display-test", {
+        get_state = function(player_index)
+            local player = get_test_player(player_index)
+            local player_state = get_player_state(player)
+            local player_settings = settings.get_player_settings(player)
+            local frame = player.gui.screen[GUI_FRAME_NAME]
+            local label = frame and frame[GUI_LABEL_NAME]
+            local button = get_docked_button(player)
+            local saved_location = player_state.loc2
+
+            return {
+                display_mode = get_display_mode(player),
+                display_enabled = player_settings[DISPLAY_ENABLED_SETTING].value,
+                floating_visible = frame ~= nil and frame.valid or false,
+                floating_caption = label and label.caption or nil,
+                floating_drag_target_matches = label ~= nil and label.drag_target == frame,
+                floating_x = frame and frame.location.x or nil,
+                floating_y = frame and frame.location.y or nil,
+                docked_visible = button ~= nil and button.valid or false,
+                docked_caption = button and button.caption or nil,
+                docked_button_type = button and button.type or nil,
+                docked_button_in_mod_gui = button ~= nil and button.parent == get_button_flow(player),
+                shortcut_toggled = player.is_shortcut_toggled(SHORTCUT_NAME),
+                shortcut_available = player.is_shortcut_available(SHORTCUT_NAME),
+                saved_x = saved_location and saved_location.x or nil,
+                saved_y = saved_location and saved_location.y or nil
+            }
+        end,
+
+        set_display_mode = test_set_display_mode,
+
+        set_display_enabled = test_set_display_enabled,
+
+        toggle_shortcut = function(player_index)
+            on_lua_shortcut({
+                prototype_name = SHORTCUT_NAME,
+                player_index = player_index
+            })
+        end,
+
+        move_floating = function(player_index, x, y)
+            local player = get_test_player(player_index)
+            if get_display_mode(player) ~= "floating" then
+                error("Cannot move the clock while it is not floating")
+            end
+            set_gui_location(player, x, y)
+        end,
+
+        reset_position = function(player_index)
+            reset_gui_location(get_test_player(player_index))
+        end,
+
+        profile_update_timer = function(player_index, iterations)
+            local player = get_test_player(player_index)
+            iterations = math.floor(iterations or 1000)
+            if iterations < 1 or iterations > 5000 then
+                error("Profiler iteration count must be between 1 and 5000")
+            end
+
+            local profiler = helpers.create_profiler()
+            for _ = 1, iterations do
+                update_timer(player)
+            end
+            profiler.stop()
+            profiler.divide(iterations)
+
+            log({
+                "",
+                "[Game Time Display performance] update_timer average per call (",
+                get_display_mode(player),
+                ", ",
+                iterations,
+                " calls): ",
+                profiler
+            })
+        end
+    })
+end

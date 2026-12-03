@@ -35,6 +35,10 @@ MIT. See [LICENSE](LICENSE).
 
 ## Development
 
-GitHub Actions checks Lua syntax, mod metadata, graphics references, localisation keys and the mod ZIP structure on pushes to `dev` or `main`, and on pull requests into `main`.
+CI checks Lua 5.2 syntax, mod metadata, graphics references, localisation keys and ZIP packaging. It also runs the mod inside the official Factorio 2.1.25 headless engine using a separate runtime-test scenario.
 
-Run `python scripts/validate_mod.py` to validate the mod and build a local ZIP in `dist/`. CI stores the ZIP as a temporary build artifact; it does not publish releases or upload to the Mod Portal.
+The runtime scenario checks floating and docked layouts, visibility settings, shortcut switching, saved position, the 60-tick clock update and GUI creation. It profiles the recurring update function in both layouts. Profiling results are informational rather than pass/fail thresholds because execution time varies between CI machines.
+
+The runtime test harness is kept outside the release ZIP. Its test-only remote interface is registered only when the CI test mod is active. The headless tests validate Factorio's runtime API and GUI element state; visual rendering, mouse dragging and actual screen-resolution changes still require in-game testing.
+
+Run `python scripts/validate_mod.py` to validate the mod and build a local ZIP in `dist/`. Run `python scripts/run_factorio_runtime_tests.py` on Linux to download the pinned headless engine and execute the runtime tests. CI stores the ZIP and runtime log as temporary build artifacts; it does not publish releases or upload to the Mod Portal.
