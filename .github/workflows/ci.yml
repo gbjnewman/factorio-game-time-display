@@ -37,7 +37,7 @@ jobs:
                 if ["bash", "sh"].include?(shell)
                   _stdout, stderr, status = Open3.capture3(shell, "-n", stdin_data: command)
                   unless status.success?
-                    abort(["FAIL: shell syntax in #{file} (#{path.join("/")})", stderr].join("\\n"))
+                    abort(["FAIL: shell syntax in #{file} (#{path.join("/")})", stderr].join(": "))
                   end
                   puts "PASS: shell syntax in #{file} (#{path.join("/")})"
                 end
