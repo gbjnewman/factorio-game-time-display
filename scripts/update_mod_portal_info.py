@@ -17,7 +17,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 ROOT = Path(__file__).resolve().parents[1]
 MOD_PORTAL = "https://mods.factorio.com"
 MOD_NAME = "factorio-game-time-display"
-API_KEY_ENV = "FACTORIO_MOD_PORTAL_EDIT_API_KEY"
+API_KEY_ENV = "FACTORIO_MOD_PORTAL_UPLOAD_API_KEY"
 USER_AGENT = "factorio-game-time-display-portal-info/1.0"
 
 

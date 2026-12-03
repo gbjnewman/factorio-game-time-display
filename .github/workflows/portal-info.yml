@@ -31,7 +31,7 @@ jobs:
       - name: Preview or update the Mod Portal listing
         env:
           APPLY: ${{ inputs.apply }}
-          FACTORIO_MOD_PORTAL_EDIT_API_KEY: ${{ secrets.FACTORIO_MOD_PORTAL_EDIT_API_KEY }}
+          FACTORIO_MOD_PORTAL_UPLOAD_API_KEY: ${{ secrets.FACTORIO_MOD_PORTAL_UPLOAD_API_KEY }}
         run: |
           set -euo pipefail
           if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
