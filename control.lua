@@ -66,6 +66,7 @@ function create_gui(player)
         name = GUI_FRAME_NAME
     }
 
+    frame.direction = "horizontal"
     frame.style.padding = {0, 6, 0, 6}
 
     local label = frame.add{
@@ -74,7 +75,17 @@ function create_gui(player)
         tooltip = {"game-time-display.floating-tooltip"}
     }
 
+    -- Keep the clock label dedicated to dragging. Docking has its own button
+    -- so a drag cannot accidentally be interpreted as a click-to-dock action.
     label.drag_target = frame
+
+    frame.add{
+        type = "button",
+        name = GUI_DOCK_BUTTON_NAME,
+        caption = {"game-time-display.dock"},
+        style = mod_gui.button_style,
+        tooltip = {"game-time-display.dock-tooltip"}
+    }
 end
 
 function create_embedded_gui(player)
@@ -295,12 +306,12 @@ end
 local function on_gui_click(event)
     local player = game.players[event.player_index]
 
-    if event.element.name == GUI_LABEL_NAME then
-        if event.button == defines.mouse_button_type.left then
-            set_display_mode(player, false)
-        elseif event.button == defines.mouse_button_type.right then
-            reset_gui_location(player)
-        end
+    if event.element.name == GUI_LABEL_NAME
+        and event.button == defines.mouse_button_type.right then
+        reset_gui_location(player)
+    elseif event.element.name == GUI_DOCK_BUTTON_NAME
+        and event.button == defines.mouse_button_type.left then
+        set_display_mode(player, false)
     elseif event.element.name == GUI_BUTTON_NAME
         and event.button == defines.mouse_button_type.left then
         set_display_mode(player, true)
