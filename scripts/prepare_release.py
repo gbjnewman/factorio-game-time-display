@@ -298,7 +298,7 @@ def detect_existing_release_state(
     resume_completed: bool = False,
 ) -> str | None:
     first_section = re.search(
-        r"(?m)^Version: (\\d+\\.\\d+\\.\\d+)$",
+        r"(?m)^Version: (\d+\.\d+\.\d+)$",
         changelog,
     )
     if not first_section or first_section.group(1) != current_version:
