@@ -163,9 +163,15 @@ def validate_portal_release_state(
     releases: list[dict],
     candidate_version: str,
     expected_latest_version: str,
+    candidate_sha1: str | None = None,
 ) -> None:
     candidate = parse_version(candidate_version)
     expected_latest = parse_version(expected_latest_version)
+    if candidate <= expected_latest:
+        fail(
+            f"Candidate version {candidate_version} must be newer than the "
+            f"recorded release baseline {expected_latest_version}"
+        )
 
     published_versions = [
         parse_version(str(release["version"]))
@@ -176,21 +182,33 @@ def validate_portal_release_state(
         fail("Mod Portal returned no published versions; refusing to prepare a release")
 
     portal_latest = max(published_versions)
+    candidate_exists = any(
+        release.get("version") == candidate_version
+        for release in releases
+        if isinstance(release, dict)
+    )
+
+    if candidate_exists:
+        if candidate_sha1 and portal_latest == candidate and find_existing_release(
+            releases,
+            candidate_version,
+            candidate_sha1,
+        ):
+            print(
+                f"PASS: Mod Portal already contains version {candidate_version} "
+                "with the exact candidate ZIP; publication can safely resume"
+            )
+            return
+        fail(
+            f"Mod Portal already contains version {candidate_version}, but it "
+            "cannot be verified as this exact release package"
+        )
+
     if portal_latest != expected_latest:
         fail(
             "GitHub's previous release baseline and the Mod Portal are out of sync: "
             f"GitHub expects {expected_latest_version}, but the portal's latest is "
             f"{'.'.join(map(str, portal_latest))}. Reconcile the release history first."
-        )
-
-    if any(
-        release.get("version") == candidate_version
-        for release in releases
-        if isinstance(release, dict)
-    ):
-        fail(
-            f"Mod Portal already contains version {candidate_version}; "
-            "refusing to prepare a duplicate release"
         )
 
     if candidate <= portal_latest:
@@ -203,17 +221,31 @@ def validate_portal_release_state(
 def check_portal_release_state(
     candidate_version: str,
     expected_latest_version: str,
+    package_dir: Path,
 ) -> None:
+    packages = sorted(package_dir.glob(f"{MOD_NAME}_*.zip"))
+    if len(packages) != 1:
+        fail(
+            f"Expected exactly one {MOD_NAME} release ZIP in {package_dir}, "
+            f"found {len(packages)}"
+        )
+
+    info, sha1 = validate_package(packages[0])
+    if info["version"] != candidate_version:
+        fail(
+            f"Release package version {info['version']} does not match "
+            f"candidate version {candidate_version}"
+        )
+
     validate_portal_release_state(
         fetch_portal_releases(),
         candidate_version,
         expected_latest_version,
+        candidate_sha1=sha1,
     )
     print(
-        "PASS: candidate version is newer than the Mod Portal release history "
-        "and matches the GitHub release baseline"
+        "PASS: candidate version and ZIP checksum match the Mod Portal release state"
     )
-
 
 def validate_package(package_path: Path) -> tuple[dict, str]:
     if not package_path.is_file():
@@ -440,7 +472,7 @@ def create_github_release(
     changelog: str,
 ) -> None:
     repository = os.environ.get("GITHUB_REPOSITORY")
-    commit_sha = os.environ.get("GITHUB_SHA")
+    commit_sha = os.environ.get("RELEASE_COMMIT_SHA") or os.environ.get("GITHUB_SHA")
     if not repository or not commit_sha:
         fail("GITHUB_REPOSITORY and GITHUB_SHA must be set by GitHub Actions")
     if not os.environ.get("GH_TOKEN"):
@@ -603,7 +635,11 @@ def main() -> int:
         if args.check_release_state:
             if not args.version or not args.expected_latest_version:
                 fail("--check-release-state requires --version and --expected-latest-version")
-            check_portal_release_state(args.version, args.expected_latest_version)
+            check_portal_release_state(
+                args.version,
+                args.expected_latest_version,
+                args.package_dir.resolve(),
+            )
         if args.check_credentials or args.check_release_state:
             return 0
 

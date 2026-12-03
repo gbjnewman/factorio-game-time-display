@@ -21,6 +21,10 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Validate GitHub Actions workflow YAML
+        run: |
+          ruby -ryaml -e 'Dir.glob(".github/workflows/*.{yml,yaml}").sort.each { |file| YAML.load_file(file); puts "PASS: #{file}" }'
+
       - name: Install Factorio-compatible Lua syntax checker
         run: |
           sudo apt-get update
@@ -40,7 +44,7 @@ jobs:
         run: python3 scripts/validate_mod.py --package-dir dist
 
       - name: Validate release publisher package
-        if: github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/heads/release/')
+        if: github.event_name == 'workflow_dispatch' && (startsWith(github.ref, 'refs/heads/release/') || github.ref == 'refs/heads/main')
         run: python3 scripts/publish_mod.py --validate-only --package-dir dist
 
       - name: Run Factorio headless runtime tests
