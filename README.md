@@ -45,15 +45,19 @@ Run python scripts/validate_mod.py to validate the mod and build a local ZIP in 
 
 ## Releases
 
-Releases are prepared through **GitHub Actions → Prepare Mod Portal Release**.
+Run **GitHub Actions → Publish Mod Portal Release** on `main`, choose **Auto**, **Patch**, **Minor** or **Major**, and click **Run workflow**.
 
-1. Run the workflow on main and select **Auto**, **Patch**, **Minor** or **Major**.
-2. The workflow updates info.json, generates a Factorio-format changelog.txt from commit subjects since the previous release, validates the resulting release ZIP, and creates a release pull request. Descriptive commit subjects produce useful changelog entries.
-3. The exact release commit is tested by CI, including the Factorio headless runtime tests.
-4. Merge the release pull request. The main-branch CI run validates the merge commit. A separate publishing workflow then uploads that exact validated ZIP to the Factorio Mod Portal and creates a matching GitHub Release and version tag.
+The workflow handles the complete release:
 
-**Auto** publishes an existing untagged info.json version first. Once that version has a release tag, Auto increments the patch number on subsequent releases. Patch, Minor and Major explicitly select the version increment.
+1. Updates `info.json` and generates the Factorio-format `changelog.txt`.
+2. Builds and validates the release ZIP.
+3. Runs Lua, metadata, packaging and Factorio headless runtime tests.
+4. Updates protected `main` through an automatically merged release PR after the required checks pass. No manual PR review or merge is needed.
+5. Uploads the exact tested ZIP to the Factorio Mod Portal.
+6. Verifies the portal release and creates the matching GitHub Release and version tag.
 
-The workflow requires a repository Actions secret named **FACTORIO_MOD_PORTAL_UPLOAD_API_KEY**, created at [factorio.com/profile](https://factorio.com/profile) with the **ModPortal: Upload Mods** permission. See the [Mod Upload API documentation](https://wiki.factorio.com/Mod_upload_API). The workflow verifies the key against the Mod Portal and checks that the portal's latest version matches the last GitHub release tag before preparing a release. Missing permissions, duplicate versions or out-of-sync release history are caught before a release PR is created.
+**Auto** publishes an existing untagged `info.json` version first. Once that version has a release tag, Auto increments the patch number on subsequent releases. Patch, Minor and Major explicitly select the version increment.
 
-The upload is checksum-verified and idempotent: retrying a release with the same version and ZIP is safe; an existing version with different ZIP contents is rejected. Release-list and SHA-1 verification use Factorio's unauthenticated mod-browsing API, which Factorio classifies as internal; if that read API changes, publishing fails closed rather than uploading blindly. Failed validation or runtime tests prevent publication. No manual version edits, changelog edits, ZIP uploads or Mod Portal release creation are part of the normal process.
+The workflow requires a repository Actions secret named **`FACTORIO_MOD_PORTAL_UPLOAD_API_KEY`**, created at [factorio.com/profile](https://factorio.com/profile) with the **ModPortal: Upload Mods** permission. See the [Mod Upload API documentation](https://wiki.factorio.com/Mod_upload_API).
+
+The workflow is safe to retry. It resumes a prepared or partially published release, skips an already uploaded ZIP only when its SHA-1 matches, and refuses to overwrite an existing version with different contents. Release-list and SHA-1 verification use Factorio's unauthenticated mod-browsing API, which Factorio classifies as internal; if that read API changes, publishing fails closed rather than uploading blindly. Failed validation or runtime tests prevent publication. No manual version edits, changelog edits, ZIP uploads, PR approvals or PR merges are part of the normal process.
