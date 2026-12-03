@@ -36,6 +36,20 @@ jobs:
       - name: Validate metadata, assets, localisation and build package
         run: python3 scripts/validate_mod.py --package-dir dist
 
+      - name: Run Factorio headless runtime tests
+        run: python3 scripts/run_factorio_runtime_tests.py
+        env:
+          FACTORIO_TEST_WORKDIR: ${{ runner.temp }}/factorio-game-time-display-runtime-tests
+
+      - name: Upload Factorio runtime test log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: factorio-runtime-test-log
+          path: ${{ runner.temp }}/factorio-game-time-display-runtime-tests/home/.factorio/factorio-current.log
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Upload test mod package
         uses: actions/upload-artifact@v4
         with:
