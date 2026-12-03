@@ -408,8 +408,7 @@ def main() -> int:
         print(output, end="")
 
     print(
-        f"Prepared version {version} from the latest release baseline "
-        "and generated changelog.txt.",
+        f"Release state: {state} (version {version}).",
         file=sys.stderr,
     )
     return 0
