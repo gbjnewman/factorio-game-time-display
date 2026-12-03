@@ -31,6 +31,19 @@ CATEGORY_ORDER = (
     "Info",
 )
 
+# Only changes to the shipped mod belong in the player-facing changelog.
+RELEASE_PATHS = (
+    "control.lua",
+    "data.lua",
+    "settings.lua",
+    "constants.lua",
+    "info.json",
+    "graphics/",
+    "locale/",
+    "migrations/",
+    "thumbnail.png",
+)
+
 
 def fail(message: str) -> None:
     raise RuntimeError(message)
@@ -286,6 +299,8 @@ def get_commit_subjects(last_release_ref: str) -> list[str]:
         "--no-merges",
         "--format=%s",
         f"{last_release_ref}..HEAD",
+        "--",
+        *RELEASE_PATHS,
     )
     return [line for line in output.splitlines() if line.strip()]
 
