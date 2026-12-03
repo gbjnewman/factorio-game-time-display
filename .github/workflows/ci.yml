@@ -25,6 +25,34 @@ jobs:
         run: |
           ruby -ryaml -e 'Dir.glob(".github/workflows/*.{yml,yaml}").sort.each { |file| YAML.load_file(file); puts "PASS: #{file}" }'
 
+      - name: Check Bash syntax in workflow commands
+        run: |
+          ruby -ryaml -ropen3 <<'RUBY'
+          def check_workflow(value, file, path = [])
+            case value
+            when Hash
+              command = value["run"]
+              if command.is_a?(String)
+                shell = value["shell"] || "bash"
+                if ["bash", "sh"].include?(shell)
+                  _stdout, stderr, status = Open3.capture3(shell, "-n", stdin_data: command)
+                  unless status.success?
+                    abort "FAIL: shell syntax in #{file} (#{path.join("/")})\\n#{stderr}"
+                  end
+                  puts "PASS: shell syntax in #{file} (#{path.join("/")})"
+                end
+              end
+              value.each { |key, child| check_workflow(child, file, path + [key.to_s]) }
+            when Array
+              value.each_with_index { |child, index| check_workflow(child, file, path + [index.to_s]) }
+            end
+          end
+
+          Dir.glob(".github/workflows/*.{yml,yaml}").sort.each do |file|
+            check_workflow(YAML.load_file(file), file)
+          end
+          RUBY
+
       - name: Install Factorio-compatible Lua syntax checker
         run: |
           sudo apt-get update
