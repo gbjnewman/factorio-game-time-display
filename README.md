@@ -16,7 +16,7 @@ A lightweight elapsed-time display for Factorio 2.1.
 - Remembers the selected layout and floating position.
 - Configure the initial floating position through per-player mod settings.
 
-The shortcut's toggle state indicates whether the clock is docked. The clock is always displayed in one of the two layouts.
+The shortcut's toggle state indicates whether the clock is docked. The clock can be hidden or shown using the **Show game time display** option in the per-player mod settings. Hiding the clock preserves the selected layout and floating position.
 
 ## Origins and credits
 
