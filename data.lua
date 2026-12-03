@@ -1,12 +1,5 @@
 data:extend({
     {
-        type = "sprite",
-        name = "factorio-game-time-display-clock",
-        filename = "__factorio-game-time-display__/graphics/gui/clock.png",
-        width = 24,
-        height = 24
-    },
-    {
         type = "shortcut",
         name = "game-time-display-toggle",
         order = "z[game-time-display]",

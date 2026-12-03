@@ -2,13 +2,11 @@
 GUI_FRAME_NAME = "factorio-game-time-display-frame"
 GUI_LABEL_NAME = "factorio-game-time-display-label"
 
--- Mode button in Factorio's shared top-left mod GUI button flow.
+-- Read-only time button in Factorio's shared top-left mod GUI button flow.
+-- It exists only while the clock is docked.
 GUI_MODE_BUTTON_NAME = "factorio-game-time-display-mode-button"
 
--- Sprite prototype used by the top-left mode button.
-GUI_CLOCK_SPRITE = "factorio-game-time-display-clock"
-
--- Shortcut bar button used to show or hide the display.
+-- Shortcut bar button used to switch between floating and docked layouts.
 SHORTCUT_NAME = "game-time-display-toggle"
 
 -- Legacy GUI names from previous versions; removed during configuration migration.

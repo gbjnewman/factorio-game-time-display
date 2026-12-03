@@ -11,13 +11,9 @@ local function get_player_state(player)
         storage.ptplus[player.name] = player_state
     end
 
-    -- Preserve the existing show/hide state when upgrading from 0.2.3.
-    if player_state.visible == nil then
-        player_state.visible = true
-    end
-
-    -- 0.2.3 had no floating/docked mode. Preserve the current floating layout.
-    if player_state.mode == nil then
+    -- Preserve the selected layout across saves and upgrades.
+    -- Older versions also stored "visible"; it is intentionally ignored now.
+    if player_state.mode ~= "floating" and player_state.mode ~= "docked" then
         player_state.mode = "floating"
     end
 
@@ -41,66 +37,49 @@ local function get_button_flow(player)
     return mod_gui.get_button_flow(player)
 end
 
-local function get_mode_button(player)
+local function get_docked_button(player)
     return get_button_flow(player)[GUI_MODE_BUTTON_NAME]
 end
 
-local function ensure_mode_button(player)
-    local player_state = get_player_state(player)
+local function remove_docked_button(player)
+    local button = get_docked_button(player)
+    if button then
+        button.destroy()
+    end
+end
+
+local function ensure_docked_button(player)
     local button_flow = get_button_flow(player)
     local button = button_flow[GUI_MODE_BUTTON_NAME]
 
-    -- Floating/hidden mode uses an icon button; docked mode uses a time button.
-    local expected_type = player_state.visible and player_state.mode == "docked"
-        and "button" or "sprite-button"
-
-    if button and button.type ~= expected_type then
+    -- Older versions used a sprite-button here. Docked mode now uses a
+    -- text button containing the live time; floating mode has no top-left item.
+    if button and button.type ~= "button" then
         button.destroy()
         button = nil
     end
 
     if not button then
-        if expected_type == "button" then
-            button = button_flow.add{
-                type = "button",
-                name = GUI_MODE_BUTTON_NAME,
-                caption = get_clock_caption(),
-                style = mod_gui.button_style,
-                tooltip = {"game-time-display.float-tooltip"},
-                toggled = true
-            }
-        else
-            button = button_flow.add{
-                type = "sprite-button",
-                name = GUI_MODE_BUTTON_NAME,
-                sprite = GUI_CLOCK_SPRITE,
-                style = mod_gui.button_style,
-                tooltip = player_state.visible
-                    and {"game-time-display.dock-tooltip"}
-                    or {"game-time-display.show-tooltip"},
-                toggled = false
-            }
-        end
-    end
-
-    if expected_type == "button" then
-        button.caption = get_clock_caption()
-        button.tooltip = {"game-time-display.float-tooltip"}
-        button.toggled = true
+        button = button_flow.add{
+            type = "button",
+            name = GUI_MODE_BUTTON_NAME,
+            caption = get_clock_caption(),
+            style = mod_gui.button_style,
+            tooltip = {"game-time-display.docked-tooltip"}
+        }
     else
-        -- Reassign the sprite so existing GUIs are repaired during migration.
-        button.sprite = GUI_CLOCK_SPRITE
-        button.tooltip = player_state.visible
-            and {"game-time-display.dock-tooltip"}
-            or {"game-time-display.show-tooltip"}
-        button.toggled = false
+        button.caption = get_clock_caption()
+        button.tooltip = {"game-time-display.docked-tooltip"}
     end
 
     return button
 end
 
-local function update_shortcut_state(player, visible)
-    player.set_shortcut_toggled(SHORTCUT_NAME, visible)
+local function update_shortcut_state(player, docked)
+    -- The shortcut's toggle state reflects the selected layout.
+    -- Shortcut-bar availability remains controlled by the player's shortcut
+    -- configuration; it is not used to hide the clock.
+    player.set_shortcut_toggled(SHORTCUT_NAME, docked)
 end
 
 local function remove_legacy_buttons(player)
@@ -119,14 +98,10 @@ end
 
 local function update_timer(player)
     local player_state = get_player_state(player)
-    if not player_state.visible then
-        return
-    end
-
     local caption = get_clock_caption()
 
     if player_state.mode == "docked" then
-        local button = get_mode_button(player)
+        local button = get_docked_button(player)
         if button then
             button.caption = caption
         end
@@ -204,21 +179,11 @@ local function apply_display(player)
     local player_state = get_player_state(player)
     local frame = player.gui.screen[GUI_FRAME_NAME]
 
-    -- Keep a mode button available. When the clock is hidden, it becomes a
-    -- clock icon that restores the clock in its previous display mode.
-    ensure_mode_button(player)
-
-    if not player_state.visible then
-        if frame then
-            save_gui_location(player)
-            destroy_gui(player)
-        end
-
-        update_shortcut_state(player, false)
-        return
-    end
-
     if player_state.mode == "floating" then
+        -- There is deliberately no clock icon in the top-left mod button flow
+        -- while the clock is floating.
+        remove_docked_button(player)
+
         if not frame then
             create_gui(player)
 
@@ -231,13 +196,16 @@ local function apply_display(player)
             end
         end
     else
+        -- Docked mode replaces the floating frame with a live time button.
         if frame then
             save_gui_location(player)
             destroy_gui(player)
         end
+
+        ensure_docked_button(player)
     end
 
-    update_shortcut_state(player, true)
+    update_shortcut_state(player, player_state.mode == "docked")
     update_timer(player)
 end
 
@@ -303,7 +271,7 @@ end
 
 local function reposition_gui(event, player)
     local player_state = get_player_state(player)
-    if not player_state.visible or player_state.mode ~= "floating" or not player_state.loc1 then
+    if player_state.mode ~= "floating" or not player_state.loc1 then
         return
     end
 
@@ -329,8 +297,7 @@ end
 
 local function on_nth_tick_60()
     for _, player in pairs(game.players) do
-        local player_state = storage.ptplus and storage.ptplus[player.name]
-        if player_state and player_state.visible then
+        if storage.ptplus and storage.ptplus[player.name] then
             update_timer(player)
         end
     end
@@ -339,7 +306,7 @@ end
 local function on_nth_tick_hour()
     for _, player in pairs(game.players) do
         local player_state = storage.ptplus and storage.ptplus[player.name]
-        if player_state and player_state.visible and player_state.mode == "floating" then
+        if player_state and player_state.mode == "floating" then
             snap_gui(player)
         end
     end
@@ -356,34 +323,23 @@ local function on_lua_shortcut(event)
     end
 
     local player_state = get_player_state(player)
-    player_state.visible = not player_state.visible
+
+    if player_state.mode == "floating" then
+        save_gui_location(player)
+        player_state.mode = "docked"
+    else
+        player_state.mode = "floating"
+    end
+
     apply_display(player)
 end
 
 local function on_gui_click(event)
-    local player = game.players[event.player_index]
-    if not player then
-        return
-    end
-
-    if event.element.name == GUI_MODE_BUTTON_NAME
-        and event.button == defines.mouse_button_type.left then
-        local player_state = get_player_state(player)
-
-        if not player_state.visible then
-            -- The top-left clock icon restores the last selected mode.
-            player_state.visible = true
-        elseif player_state.mode == "floating" then
-            save_gui_location(player)
-            player_state.mode = "docked"
-        else
-            player_state.mode = "floating"
-        end
-
-        apply_display(player)
-    elseif event.element.name == GUI_LABEL_NAME
+    -- The docked time button is display-only. The shortcut bar is the sole
+    -- control for switching between floating and docked layouts.
+    if event.element.name == GUI_LABEL_NAME
         and event.button == defines.mouse_button_type.right then
-        reset_gui_location(player)
+        reset_gui_location(game.players[event.player_index])
     end
 end
 
@@ -392,7 +348,7 @@ local function on_gui_location_changed(event)
         local player = game.players[event.player_index]
         local player_state = player and get_player_state(player)
 
-        if player_state and player_state.visible and player_state.mode == "floating" then
+        if player_state and player_state.mode == "floating" then
             snap_gui(player)
         end
     end
@@ -410,7 +366,7 @@ local function on_runtime_mod_setting_changed(event)
 
     if event.setting == "game-time-display-x" or event.setting == "game-time-display-y" then
         local player_state = get_player_state(player)
-        if player_state.visible and player_state.mode == "floating" then
+        if player_state.mode == "floating" then
             reset_gui_location(player)
         end
     end
@@ -420,7 +376,7 @@ local function on_configuration_changed()
     storage.ptplus = storage.ptplus or {}
 
     for _, player in pairs(game.players) do
-        -- Rebuild old GUI elements while retaining visibility, mode and position.
+        -- Retain the selected layout and floating position across upgrades.
         init_gui(player, true)
     end
 end
