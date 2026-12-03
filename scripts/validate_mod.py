@@ -126,10 +126,35 @@ def check_localisation() -> list[str]:
         source = lua_file.read_text(encoding="utf-8")
         references.update(LOCALISATION_PATTERN.findall(source))
 
+    settings_source = (ROOT / "settings.lua").read_text(encoding="utf-8")
+    setting_names = re.findall(r'\bname\s*=\s*"([^"]+)"', settings_source)
+    for setting_name in setting_names:
+        references.add(("mod-setting-name", setting_name))
+        references.add(("mod-setting-description", setting_name))
+
+    string_setting_blocks = re.findall(
+        r'\{\s*type\s*=\s*"string-setting",(.*?)(?=\n\s*\},)',
+        settings_source,
+        flags=re.DOTALL,
+    )
+    for block in string_setting_blocks:
+        name_match = re.search(r'\bname\s*=\s*"([^"]+)"', block)
+        values_match = re.search(r'allowed_values\s*=\s*\{([^}]*)\}', block)
+        if not name_match or not values_match:
+            fail("A string setting is missing its name or allowed_values")
+        setting_name = name_match.group(1)
+        allowed_values = re.findall(r'"([^"]+)"', values_match.group(1))
+        if not allowed_values:
+            fail(f"String setting {setting_name!r} has no allowed values")
+        for value in allowed_values:
+            locale_key = f"{setting_name}-{value}"
+            references.add(("string-mod-setting", locale_key))
+            references.add(("string-mod-setting-description", locale_key))
+
     missing = sorted(references - locale_keys)
     if missing:
         formatted = ", ".join(f"[{section}]{key}" for section, key in missing)
-        fail("Lua references missing localisation keys: " + formatted)
+        fail("Lua/settings reference missing localisation keys: " + formatted)
 
     return [f"[{section}]{key}" for section, key in sorted(references)]
 

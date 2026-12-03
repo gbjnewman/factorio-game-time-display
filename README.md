@@ -1,5 +1,7 @@
 # Game Time Display
 
+[![CI](https://github.com/gbjnewman/factorio-game-time-display/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/gbjnewman/factorio-game-time-display/actions/workflows/ci.yml)
+
 A lightweight elapsed-time display for Factorio 2.1.
 
 ## Features
