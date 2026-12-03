@@ -6,7 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-from update_mod_portal_info import PortalError, build_fields, multipart_body
+from update_mod_portal_info import API_KEY_ENV, PortalError, build_fields, multipart_body
 
 
 class PortalInfoTests(unittest.TestCase):
@@ -40,6 +40,9 @@ class PortalInfoTests(unittest.TestCase):
 
     def tearDown(self):
         self.temp_dir.cleanup()
+
+    def test_reuses_existing_upload_secret_for_edit_api(self):
+        self.assertEqual(API_KEY_ENV, "FACTORIO_MOD_PORTAL_UPLOAD_API_KEY")
 
     def test_build_fields_uses_mod_summary_and_listing_files(self):
         fields = build_fields(self.root)
