@@ -60,9 +60,9 @@ class VersionTests(unittest.TestCase):
 class PendingReleaseTests(unittest.TestCase):
     def test_merged_but_unpublished_release_is_resumed(self) -> None:
         changelog = (
-            f"{CHANGELOG_SEPARATOR}\\n"
-            "Version: 0.2.8\\n"
-            "Date: 03. 12. 2026\\n"
+            f"{CHANGELOG_SEPARATOR}\n"
+            "Version: 0.2.8\n"
+            "Date: 03. 12. 2026\n"
         )
         self.assertEqual(
             detect_existing_release_state(
@@ -76,9 +76,9 @@ class PendingReleaseTests(unittest.TestCase):
 
     def test_completed_release_is_not_bumped_on_workflow_retry(self) -> None:
         changelog = (
-            f"{CHANGELOG_SEPARATOR}\\n"
-            "Version: 0.2.8\\n"
-            "Date: 03. 12. 2026\\n"
+            f"{CHANGELOG_SEPARATOR}\n"
+            "Version: 0.2.8\n"
+            "Date: 03. 12. 2026\n"
         )
         self.assertEqual(
             detect_existing_release_state(
@@ -93,8 +93,8 @@ class PendingReleaseTests(unittest.TestCase):
 
     def test_unmerged_release_branch_is_not_mistaken_for_pending_main_release(self) -> None:
         changelog = (
-            f"{CHANGELOG_SEPARATOR}\\n"
-            "Version: 0.1.0\\n"
+            f"{CHANGELOG_SEPARATOR}\n"
+            "Version: 0.1.0\n"
         )
         self.assertIsNone(
             detect_existing_release_state(
