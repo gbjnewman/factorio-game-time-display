@@ -40,7 +40,7 @@ jobs:
         run: python3 scripts/validate_mod.py --package-dir dist
 
       - name: Validate release publisher package
-        if: github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/heads/release/')
+        if: github.event_name == 'workflow_dispatch' && (startsWith(github.ref, 'refs/heads/release/') || github.ref == 'refs/heads/main')
         run: python3 scripts/publish_mod.py --validate-only --package-dir dist
 
       - name: Run Factorio headless runtime tests
