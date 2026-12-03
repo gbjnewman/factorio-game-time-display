@@ -1,61 +1,70 @@
 require "constants"
 
-local mod_gui = require("mod-gui")
+local function get_player_state(player)
+    storage.ptplus = storage.ptplus or {}
 
-local function is_floating_mode(player)
-    local player_settings = settings.get_player_settings(player)
-    local display_setting = player_settings[DISPLAY_MODE_SETTING_NAME]
-    return display_setting == nil or display_setting.value
+    local player_state = storage.ptplus[player.name]
+    if not player_state then
+        player_state = {}
+        storage.ptplus[player.name] = player_state
+    end
+
+    -- The display is enabled by default, including when upgrading from 0.2.x.
+    if player_state.visible == nil then
+        player_state.visible = true
+    end
+
+    return player_state
 end
 
-local function get_existing_button_flow(player)
+local function update_shortcut_state(player, visible)
+    player.set_shortcut_toggled(SHORTCUT_NAME, visible)
+end
+
+local function destroy_legacy_embedded_button(player)
     local top = player.gui.top
+    local button_flow = top.mod_gui_button_flow
 
-    -- Support the legacy flow used by older versions of mod-gui.
-    if top.mod_gui_button_flow then
-        return top.mod_gui_button_flow
+    if not button_flow then
+        local top_frame = top.mod_gui_top_frame
+        if top_frame and top_frame.valid then
+            button_flow = top_frame.mod_gui_inner_frame
+        end
     end
 
-    -- Do not call mod_gui.get_button_flow() here: it creates the flow when
-    -- missing, which would leave an empty mod GUI frame in floating mode.
-    local top_frame = top.mod_gui_top_frame
-    if top_frame and top_frame.valid then
-        return top_frame.mod_gui_inner_frame
+    if button_flow then
+        local old_button = button_flow[LEGACY_GUI_BUTTON_NAME]
+        if old_button then
+            old_button.destroy()
+        end
+    end
+end
+
+local function update_timer(player)
+    local player_state = get_player_state(player)
+    if not player_state.visible then
+        return
     end
 
-    return nil
-end
+    local frame = player.gui.screen[GUI_FRAME_NAME]
+    local label = frame and frame[GUI_LABEL_NAME]
+    if not label then
+        return
+    end
 
-local function get_embedded_button(player)
-    local button_flow = get_existing_button_flow(player)
-    return button_flow and button_flow[GUI_BUTTON_NAME]
-end
+    local total_seconds = math.floor(game.tick / 60)
+    local seconds = total_seconds % 60
+    local minutes = math.floor(total_seconds / 60) % 60
+    local hours = math.floor(total_seconds / 3600)
 
-function update_timer(player)
-    local base = math.floor(game.tick / 60)
-    local seconds = base % 60
-    local minutes = math.floor(base / 60) % 60
-    local hours = math.floor(base / 3600)
-
-    local caption = string.format("%02d:%02d", minutes, seconds)
     if hours > 0 then
-        caption = string.format("%d:%s", hours, caption)
-    end
-
-    local display
-    if is_floating_mode(player) then
-        local frame = player.gui.screen[GUI_FRAME_NAME]
-        display = frame and frame[GUI_LABEL_NAME]
+        label.caption = string.format("%d:%02d:%02d", hours, minutes, seconds)
     else
-        display = get_embedded_button(player)
-    end
-
-    if display then
-        display.caption = caption
+        label.caption = string.format("%02d:%02d", minutes, seconds)
     end
 end
 
-function create_gui(player)
+local function create_gui(player)
     local existing_frame = player.gui.screen[GUI_FRAME_NAME]
     if existing_frame then
         existing_frame.destroy()
@@ -63,8 +72,7 @@ function create_gui(player)
 
     local frame = player.gui.screen.add{
         type = "frame",
-        name = GUI_FRAME_NAME,
-        direction = "horizontal"
+        name = GUI_FRAME_NAME
     }
 
     frame.style.padding = {0, 6, 0, 6}
@@ -75,89 +83,89 @@ function create_gui(player)
         tooltip = {"game-time-display.floating-tooltip"}
     }
 
-    -- Keep the clock label dedicated to dragging. Docking has its own button
-    -- so a drag cannot accidentally be interpreted as a click-to-dock action.
     label.drag_target = frame
-
-    frame.add{
-        type = "button",
-        name = GUI_DOCK_BUTTON_NAME,
-        caption = {"game-time-display.dock"},
-        style = mod_gui.button_style,
-        tooltip = {"game-time-display.dock-tooltip"}
-    }
 end
 
-function create_embedded_gui(player)
-    local button_flow = mod_gui.get_button_flow(player)
-
-    local existing_button = button_flow[GUI_BUTTON_NAME]
-    if existing_button then
-        existing_button.destroy()
-    end
-
-    button_flow.add{
-        type = "button",
-        name = GUI_BUTTON_NAME,
-        caption = "00:00",
-        style = mod_gui.button_style,
-        tooltip = {"game-time-display.embedded-tooltip"}
-    }
-end
-
-function destroy_gui(player)
+local function destroy_gui(player)
     local frame = player.gui.screen[GUI_FRAME_NAME]
     if frame then
         frame.destroy()
     end
 end
 
-function destroy_embedded_gui(player)
-    local button = get_embedded_button(player)
-    if button then
-        button.destroy()
-    end
-end
-
-function reset_gui_location(player)
-    local x = settings.get_player_settings(player)["game-time-display-x"].value
-    local y = settings.get_player_settings(player)["game-time-display-y"].value
-    set_gui_location(player, x, y)
-    set_gui_location(player, x, y) -- Call twice to override location buffering.
-end
-
-function save_gui_location(player)
+local function save_gui_location(player)
     local frame = player.gui.screen[GUI_FRAME_NAME]
     if not frame then
         return
     end
 
-    -- Buffer the previous location because on_gui_location_changed() can
-    -- fire before on_player_display_resolution_changed().
-    local player_state = storage.ptplus[player.name]
+    local player_state = get_player_state(player)
+
+    -- Keep the previous location as a fallback for resolution-change events.
     player_state.loc1 = player_state.loc2
     player_state.loc2 = {x = frame.location.x, y = frame.location.y}
 end
 
-function reposition_gui(event, player)
-    if not (storage.ptplus[player.name] and storage.ptplus[player.name].loc1) then
+local function set_gui_location(player, x, y)
+    local frame = player.gui.screen[GUI_FRAME_NAME]
+    if not frame then
         return
     end
 
-    local currw = player.display_resolution.width
-    local currh = player.display_resolution.height
-    local prevw = event.old_resolution.width
-    local prevh = event.old_resolution.height
-
-    local saved_location = storage.ptplus[player.name].loc1
-    local x = math.floor(saved_location.x / prevw * currw)
-    local y = math.floor(saved_location.y / prevh * currh)
-
-    set_gui_location(player, x, y)
-    set_gui_location(player, x, y) -- Call twice to override location buffering.
+    frame.location = {x, y}
+    save_gui_location(player)
 end
 
-function snap_gui(player)
+local function reset_gui_location(player)
+    local player_settings = settings.get_player_settings(player)
+    local x = player_settings["game-time-display-x"].value
+    local y = player_settings["game-time-display-y"].value
+
+    set_gui_location(player, x, y)
+    set_gui_location(player, x, y) -- Override Factorio's location buffering.
+end
+
+local function apply_visibility(player)
+    local player_state = get_player_state(player)
+    local frame = player.gui.screen[GUI_FRAME_NAME]
+
+    if player_state.visible then
+        if not frame then
+            create_gui(player)
+
+            local saved_location = player_state.loc2
+            if saved_location then
+                set_gui_location(player, saved_location.x, saved_location.y)
+                set_gui_location(player, saved_location.x, saved_location.y)
+            else
+                reset_gui_location(player)
+            end
+        end
+
+        update_timer(player)
+    else
+        if frame then
+            save_gui_location(player)
+            destroy_gui(player)
+        end
+    end
+
+    update_shortcut_state(player, player_state.visible)
+end
+
+local function init_gui(player, rebuild)
+    get_player_state(player)
+    destroy_legacy_embedded_button(player)
+
+    if rebuild then
+        save_gui_location(player)
+        destroy_gui(player)
+    end
+
+    apply_visibility(player)
+end
+
+local function snap_gui(player)
     local frame = player.gui.screen[GUI_FRAME_NAME]
     if not frame then
         return
@@ -189,7 +197,12 @@ function snap_gui(player)
 end
 
 function calc_width(player)
-    local label = player.gui.screen[GUI_FRAME_NAME][GUI_LABEL_NAME]
+    local frame = player.gui.screen[GUI_FRAME_NAME]
+    local label = frame and frame[GUI_LABEL_NAME]
+    if not label then
+        return 0
+    end
+
     local caption = label.caption
     local width_char = 8
     local width_colon = 2
@@ -200,75 +213,27 @@ function calc_width(player)
     return character_count * width_char + colon_count * width_colon + 2 * width_margin
 end
 
-function set_gui_location(player, x, y)
-    local frame = player.gui.screen[GUI_FRAME_NAME]
-    if not frame then
+local function reposition_gui(event, player)
+    local player_state = get_player_state(player)
+    if not player_state.visible or not player_state.loc1 then
         return
     end
 
-    frame.location = {x, y}
-    save_gui_location(player)
-end
+    local current_width = player.display_resolution.width
+    local current_height = player.display_resolution.height
+    local previous_width = event.old_resolution.width
+    local previous_height = event.old_resolution.height
 
-local function apply_display_mode(player, force)
-    local player_state = storage.ptplus[player.name] or {}
-    storage.ptplus[player.name] = player_state
-
-    local floating = is_floating_mode(player)
-    local frame = player.gui.screen[GUI_FRAME_NAME]
-    local embedded_button = get_embedded_button(player)
-
-    -- Avoid rebuilding the GUI when a setting-change event follows a mode
-    -- switch that was already applied by one of the display controls.
-    if not force then
-        if floating and frame and not embedded_button then
-            update_timer(player)
-            return
-        end
-
-        if not floating and embedded_button and not frame then
-            update_timer(player)
-            return
-        end
+    if previous_width <= 0 or previous_height <= 0 then
+        return
     end
 
-    -- Save the floating position before removing its frame.
-    if frame then
-        save_gui_location(player)
-    end
+    local saved_location = player_state.loc1
+    local x = math.floor(saved_location.x / previous_width * current_width)
+    local y = math.floor(saved_location.y / previous_height * current_height)
 
-    destroy_gui(player)
-    destroy_embedded_gui(player)
-
-    if floating then
-        create_gui(player)
-
-        local saved_location = player_state.loc2
-        if saved_location then
-            set_gui_location(player, saved_location.x, saved_location.y)
-            set_gui_location(player, saved_location.x, saved_location.y)
-        else
-            reset_gui_location(player)
-        end
-    else
-        create_embedded_gui(player)
-    end
-
-    update_timer(player)
-end
-
-local function set_display_mode(player, floating)
-    local player_settings = settings.get_player_settings(player)
-
-    if player_settings[DISPLAY_MODE_SETTING_NAME].value ~= floating then
-        player_settings[DISPLAY_MODE_SETTING_NAME] = {value = floating}
-    end
-
-    apply_display_mode(player)
-end
-
-function init_gui(player)
-    apply_display_mode(player, true)
+    set_gui_location(player, x, y)
+    set_gui_location(player, x, y)
 end
 
 --------------------------------------------------------------------------------
@@ -276,7 +241,8 @@ end
 
 local function on_nth_tick_60()
     for _, player in pairs(game.players) do
-        if storage.ptplus[player.name] ~= nil then
+        local player_state = storage.ptplus and storage.ptplus[player.name]
+        if player_state and player_state.visible then
             update_timer(player)
         end
     end
@@ -284,52 +250,43 @@ end
 
 local function on_nth_tick_hour()
     for _, player in pairs(game.players) do
-        if storage.ptplus[player.name] ~= nil and is_floating_mode(player) then
+        local player_state = storage.ptplus and storage.ptplus[player.name]
+        if player_state and player_state.visible then
             snap_gui(player)
         end
     end
 end
 
-local function on_configuration_changed(event)
-    storage.ptplus = storage.ptplus or {}
-
-    for _, player in pairs(game.players) do
-        init_gui(player)
+local function on_lua_shortcut(event)
+    if event.prototype_name ~= SHORTCUT_NAME then
+        return
     end
-end
 
-local function on_player_created(event)
     local player = game.players[event.player_index]
-    init_gui(player)
+    if not player then
+        return
+    end
+
+    local player_state = get_player_state(player)
+    player_state.visible = not player_state.visible
+    apply_visibility(player)
 end
 
 local function on_gui_click(event)
-    local player = game.players[event.player_index]
-
     if event.element.name == GUI_LABEL_NAME
         and event.button == defines.mouse_button_type.right then
-        reset_gui_location(player)
-    elseif event.element.name == GUI_DOCK_BUTTON_NAME
-        and event.button == defines.mouse_button_type.left then
-        set_display_mode(player, false)
-    elseif event.element.name == GUI_BUTTON_NAME
-        and event.button == defines.mouse_button_type.left then
-        set_display_mode(player, true)
+        reset_gui_location(game.players[event.player_index])
     end
 end
 
 local function on_gui_location_changed(event)
     if event.element.name == GUI_FRAME_NAME then
-        local player = game.players[event.player_index]
-        snap_gui(player)
+        snap_gui(game.players[event.player_index])
     end
 end
 
 local function on_player_display_resolution_changed(event)
-    local player = game.players[event.player_index]
-    if is_floating_mode(player) then
-        reposition_gui(event, player)
-    end
+    reposition_gui(event, game.players[event.player_index])
 end
 
 local function on_runtime_mod_setting_changed(event)
@@ -338,13 +295,30 @@ local function on_runtime_mod_setting_changed(event)
         return
     end
 
-    if event.setting == DISPLAY_MODE_SETTING_NAME then
-        apply_display_mode(player)
-    elseif event.setting == "game-time-display-x" or event.setting == "game-time-display-y" then
-        if is_floating_mode(player) then
+    if event.setting == "game-time-display-x" or event.setting == "game-time-display-y" then
+        local player_state = get_player_state(player)
+        if player_state.visible then
             reset_gui_location(player)
         end
     end
+end
+
+local function on_configuration_changed()
+    storage.ptplus = storage.ptplus or {}
+
+    for _, player in pairs(game.players) do
+        -- Rebuild the old floating frame to remove the former Dock button.
+        -- Players who previously used embedded mode return to floating mode.
+        init_gui(player, true)
+    end
+end
+
+local function on_player_created(event)
+    init_gui(game.players[event.player_index])
+end
+
+local function on_player_joined_game(event)
+    init_gui(game.players[event.player_index])
 end
 
 script.on_init(function()
@@ -358,8 +332,10 @@ end)
 script.on_nth_tick(60, on_nth_tick_60)
 script.on_nth_tick(60 * 60 * 60, on_nth_tick_hour)
 script.on_configuration_changed(on_configuration_changed)
-script.on_event(defines.events.on_player_created, on_player_created)
+script.on_event(defines.events.on_lua_shortcut, on_lua_shortcut)
 script.on_event(defines.events.on_gui_click, on_gui_click)
 script.on_event(defines.events.on_gui_location_changed, on_gui_location_changed)
 script.on_event(defines.events.on_player_display_resolution_changed, on_player_display_resolution_changed)
+script.on_event(defines.events.on_player_created, on_player_created)
+script.on_event(defines.events.on_player_joined_game, on_player_joined_game)
 script.on_event(defines.events.on_runtime_mod_setting_changed, on_runtime_mod_setting_changed)
