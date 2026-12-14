@@ -83,7 +83,7 @@ The following reflects the repository tree and source inspected before this plan
 
 ### Block 3 — Move developer utilities into `tools/`
 
-**Status: In progress.** The five Python utilities and Windows development-link script are moved on this branch. Workflow commands, test imports and documentation are being updated. The `.modfiles` allowlist remains unchanged because `tools/` is excluded by omission.
+**Status: In progress — implementation complete, CI verification pending.** The five Python utilities and Windows development-link script have been moved. Workflow commands, test imports and documentation now use `tools/`. The batch file resolves the repository root from its new location. The `.modfiles` allowlist remains unchanged because `tools/` is excluded by omission.
 
 **Scope**
 
@@ -199,7 +199,7 @@ The following reflects the repository tree and source inspected before this plan
 **Scope**
 
 - Review `prepare_release.py`'s `RELEASE_PATHS` so changes under `runtime/` are included in player-facing release notes and development-only changes are not.
-- Review `validate_mod.py`, `.modfiles` and all CI workflow paths for stale references to `scripts/` or root `constants.lua`.
+- Review `tools/validate_mod.py`, `.modfiles` and all CI workflow paths for stale references to developer-tool paths or root `constants.lua`.
 - Update architecture/development/release documentation to match the final structure.
 - Add `tests/README.md` explaining the distinction between Python unit tests and the Factorio headless integration scenario.
 - Keep `portal/`, `release-baseline.json`, the Mod Portal workflow and the existing release workflow in their appropriate project-specific locations.
