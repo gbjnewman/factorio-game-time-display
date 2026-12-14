@@ -46,6 +46,7 @@ def create_fixture(root: Path, include_runtime: bool = True) -> dict:
             "script.on_nth_tick(60, on_nth_tick_60)\n"
             "script.on_nth_tick(60 * 60 * 60, on_nth_tick_hour)\n"
         ),
+        "runtime/test_interface.lua": "return {}\n",
         "LICENSE": "MIT\n",
         "locale/en/default.cfg": "[mod-setting-name]\nexample=Example\n",
         "graphics/shortcut/clock-24.png": "clock 24",
@@ -83,6 +84,7 @@ def create_fixture(root: Path, include_runtime: bool = True) -> dict:
         "runtime/state.lua\n"
         "runtime/gui.lua\n"
         "runtime/events.lua\n"
+        "runtime/test_interface.lua\n"
         "LICENSE\n"
         "thumbnail.png\n"
         "?runtime/**/*.lua\n"
@@ -116,6 +118,7 @@ class PackageManifestTests(unittest.TestCase):
                     "runtime/state.lua",
                     "runtime/gui.lua",
                     "runtime/events.lua",
+                    "runtime/test_interface.lua",
                     "LICENSE",
                     "thumbnail.png",
                     "runtime/example.lua",
@@ -141,7 +144,7 @@ class PackageManifestTests(unittest.TestCase):
                 for path in selected
                 if path.is_relative_to(root / "runtime")
             }
-            self.assertEqual(runtime_files, {"runtime/constants.lua", "runtime/state.lua", "runtime/gui.lua", "runtime/events.lua"})
+            self.assertEqual(runtime_files, {"runtime/constants.lua", "runtime/state.lua", "runtime/gui.lua", "runtime/events.lua", "runtime/test_interface.lua"})
 
     def test_required_pattern_must_match_a_file(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

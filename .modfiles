@@ -11,6 +11,7 @@ runtime/constants.lua
 runtime/state.lua
 runtime/gui.lua
 runtime/events.lua
+runtime/test_interface.lua
 LICENSE
 thumbnail.png
 
