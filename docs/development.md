@@ -1,0 +1,95 @@
+# Development
+
+## Requirements
+
+- Factorio 2.1.2 or later for the declared `base >= 2.1.2` dependency and Factorio 2.1 compatibility target.
+- Lua 5.2 tooling for syntax validation. Use `luac5.2`, not a newer Lua compiler as the only check.
+- Python 3.10 or newer for the development and release utilities.
+- Git for normal repository work.
+- A Linux environment for the headless integration runner. CI uses `ubuntu-latest`; the runner downloads the Linux 64-bit Factorio headless archive and extracts it with `tar`.
+
+The headless runner downloads the pinned official Factorio 2.1.25 archive and verifies its SHA-256 checksum before running it. Network access is required for the first download.
+
+## Repository layout
+
+- Factorio entry points and metadata are at the repository root.
+- `graphics/` and `locale/` contain files shipped with the mod.
+- `portal/` contains the Mod Portal listing source.
+- `scripts/` contains development-only Python utilities.
+- `tests/test_*.py` contains Python unit tests.
+- `tests/factorio-game-time-display-tests/` is a separate Factorio test mod and scenario.
+- `.github/workflows/` contains CI and the two manual workflows.
+
+## Local checks
+
+Run commands from the repository root.
+
+### 1. Check Lua 5.2 syntax
+
+On Linux or WSL:
+
+```bash
+find . -type f -name '*.lua' -not -path './.git/*' -print0 | xargs -0 -r -n 1 luac5.2 -p
+```
+
+This checks the production mod and the test scenario. It does not prove that Factorio API calls or prototypes behave correctly.
+
+### 2. Run Python unit tests
+
+```bash
+python3 -m unittest discover -s tests -p 'test_*.py' -v
+```
+
+These tests currently cover release automation and Mod Portal listing-field construction. They do not replace the in-engine runtime tests.
+
+### 3. Validate and package the mod
+
+```bash
+python3 scripts/validate_mod.py --package-dir dist
+```
+
+The validator checks `info.json`, required files, Lua asset references, localisation references, the production clock's update cadence and `changelog.txt`. It then writes the ZIP to `dist/`, using the mod name and version from `info.json`.
+
+Inspect the generated archive when changing packaging, assets or files required by Factorio. The ZIP should have one top-level directory named `factorio-game-time-display_<version>`.
+
+### 4. Run Factorio headless integration tests
+
+Run this after the package has been built:
+
+```bash
+python3 scripts/run_factorio_runtime_tests.py
+```
+
+The runner installs the validated ZIP into an isolated temporary Factorio mods directory, adds the test mod from `tests/factorio-game-time-display-tests/`, downloads the pinned Factorio 2.1.25 headless Linux build, verifies its SHA-256 checksum and runs the `runtime-tests` scenario.
+
+The runner deletes and recreates its dedicated work directory before execution. By default this is `factorio-game-time-display-runtime-tests` under the system temporary directory. If setting `FACTORIO_TEST_WORKDIR`, use a dedicated directory with that exact final directory name; never point it at the repository, home directory or any directory containing unrelated files. CI sets this variable to a dedicated runner temporary path.
+
+The scenario checks the floating and docked displays, settings, shortcut state, saved/reset position, visibility changes, the 60-tick clock update and update-timer profiling. The runner writes the Factorio log inside its work directory.
+
+## In-game development
+
+On Windows, `setup-dev-link.bat` creates a directory junction from `%USERPROFILE%\factorio-dev\mods\factorio-game-time-display` to the repository checkout. It expects a Factorio development installation at `%USERPROFILE%\factorio-dev`, including its executable and mods directory. It refuses to overwrite an existing destination.
+
+When testing a change in game, check the affected behaviour and, where relevant:
+
+- Switch between floating and docked layouts using both the setting and shortcut.
+- Drag the floating clock, verify screen-edge positioning and right-click to reset.
+- Hide and restore the clock without losing the selected layout.
+- Change the default X/Y position settings.
+- Change display resolution and verify the floating position is retained sensibly.
+- Save and reload a game to check persistent state.
+
+Use Factorio's log and the first meaningful error when diagnosing failures. A successful syntax check alone is not evidence that runtime behaviour is correct.
+
+## CI
+
+The `CI` workflow runs on pushes to `main` and `dev`, pull requests targeting `main`, and manual dispatch. Its validation job:
+
+1. Parses all workflow YAML files and checks embedded Bash commands.
+2. Checks all Lua files with Lua 5.2.
+3. Runs the Python unit tests.
+4. Validates metadata, assets, localisation, runtime cadence and changelog, then builds the mod ZIP.
+5. Runs the Factorio headless runtime scenario.
+6. Uploads the runtime log and validated ZIP as workflow artifacts.
+
+The release-publisher package validation step is additionally enabled for a manually dispatched CI run from `main` or a `release/*` branch. CI does not publish a Mod Portal release.
