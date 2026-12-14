@@ -9,7 +9,7 @@ Factorio loads recognised entry-point files from the mod root. Keep those files 
 | Metadata | `info.json` | Mod identity, version, Factorio compatibility and dependencies |
 | Settings | `settings.lua` | Declare the per-player runtime settings |
 | Prototype/data | `data.lua` | Register the shortcut prototype and its icons |
-| Runtime | `control.lua` | Compose the runtime modules and register their event handlers |
+| Runtime | `control.lua` | Compose the runtime modules and delegate event registration to `runtime/events.lua` |
 
 This mod does not currently need separate settings-update, data-update, data-final-fixes, prototype, compatibility or migration directories.
 
