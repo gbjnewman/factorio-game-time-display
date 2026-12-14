@@ -116,7 +116,7 @@ class PackageManifestTests(unittest.TestCase):
                 self.assertEqual(set(archive.namelist()), expected)
                 self.assertIsNone(archive.testzip())
 
-    def test_optional_runtime_pattern_can_match_nothing(self) -> None:
+    def test_runtime_directory_contains_required_constants_without_optional_module(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             create_fixture(root, include_runtime=False)
