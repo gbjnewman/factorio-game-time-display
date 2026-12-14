@@ -22,6 +22,7 @@ Displays elapsed in-game time as a movable clock or as a button in Factorio's to
 - `.github/workflows/` — CI, release publication and Mod Portal listing workflows.
 - `graphics/` and `locale/` — player-facing assets and text shipped with the mod.
 - `portal/` — source content for the Mod Portal listing.
+- `.modfiles` — explicit allowlist of files shipped in the Factorio ZIP.
 - `scripts/` — development, validation, packaging and release utilities.
 - `tests/` — Python unit tests and a separate Factorio headless runtime test mod.
 - `control.lua`, `data.lua`, `settings.lua`, `constants.lua` — Factorio entry points and current runtime constants.
@@ -41,7 +42,7 @@ python3 scripts/validate_mod.py --package-dir dist
 python3 scripts/run_factorio_runtime_tests.py
 ```
 
-The headless runtime runner downloads the pinned official Factorio 2.1.25 Linux build, verifies its checksum and runs the mod's dedicated test scenario. Run it after building the package.
+The `.modfiles` manifest defines the published ZIP contents; development scripts, tests, documentation, GitHub workflows and Mod Portal source files are excluded. The validator checks that the ZIP matches the manifest exactly. The headless runtime runner downloads the pinned official Factorio 2.1.25 Linux build, verifies its checksum and runs the mod's dedicated test scenario. Run it after building the package.
 
 ## CI and releases
 
