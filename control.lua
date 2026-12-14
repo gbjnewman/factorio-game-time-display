@@ -495,7 +495,7 @@ if script.active_mods["factorio-game-time-display-tests"] then
         migrate_legacy_mode = test_migrate_legacy_mode,
 
         reinitialize_player = function(player_index)
-            init_gui(get_test_player(player_index))
+            on_player_joined_game({player_index = player_index})
         end,
 
         toggle_shortcut = function(player_index)
