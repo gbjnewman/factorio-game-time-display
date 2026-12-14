@@ -64,6 +64,8 @@ class VersionTests(unittest.TestCase):
 class ChangelogSourceTests(unittest.TestCase):
     @patch("prepare_release.git")
     def test_changelog_only_uses_shipped_mod_files(self, git_mock) -> None:
+        self.assertIn("runtime/constants.lua", RELEASE_PATHS)
+        self.assertNotIn("constants.lua", RELEASE_PATHS)
         git_mock.return_value = "Implement docked clock display"
         self.assertEqual(
             get_commit_subjects("v0.1.0"),
