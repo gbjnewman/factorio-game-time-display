@@ -165,7 +165,7 @@ The following reflects the repository tree and source inspected before this plan
 
 ### Block 7 — Separate event handling from the root entry point
 
-**Status: Implementation complete — CI verification pending.**
+**Status: CI passed — awaiting merge in [PR #17](https://github.com/gbjnewman/factorio-game-time-display/pull/17).**
 
 **Scope**
 
