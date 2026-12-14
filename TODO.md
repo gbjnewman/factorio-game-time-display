@@ -72,7 +72,7 @@ The following reflects the repository tree and source inspected before this plan
 
 - Include the Factorio root entry points, `LICENSE`, `thumbnail.png`, `changelog.txt`, `graphics/` and `locale/`.
 - Allow the future `runtime/` directory in the manifest before runtime modules are moved.
-- Keep `tests/`, `scripts/` (until Block 3), `docs/`, `tools/`, `.github/`, `portal/`, `release-baseline.json`, `README.md`, `AGENTS.md` and `TODO.md` out of the published mod ZIP.
+- Keep `tests/`, `docs/`, `tools/`, `.github/`, `portal/`, `release-baseline.json`, `README.md`, `AGENTS.md` and `TODO.md` out of the published mod ZIP.
 - Do not add the template's generic `package_mod.py` as a second packager. Preserve one authoritative project-specific validation and packaging path.
 
 **Acceptance**
@@ -83,7 +83,7 @@ The following reflects the repository tree and source inspected before this plan
 
 ### Block 3 — Move developer utilities into `tools/`
 
-**Status: In progress — implementation complete, CI verification pending.** The five Python utilities and Windows development-link script have been moved. Workflow commands, test imports and documentation now use `tools/`. The batch file resolves the repository root from its new location. The `.modfiles` allowlist remains unchanged because `tools/` is excluded by omission.
+**Status: Complete — merged in [PR #13](https://github.com/gbjnewman/factorio-game-time-display/pull/13); full CI passed, including Factorio headless runtime tests.** The five Python utilities and Windows development-link script are under `tools/`; workflows, tests and documentation use the new paths.
 
 **Scope**
 
@@ -106,6 +106,8 @@ The following reflects the repository tree and source inspected before this plan
 - The manual release and Mod Portal information workflows still reference valid tool paths. Do not trigger a live publication to test them.
 
 ### Block 4 — Introduce the runtime module foundation
+
+**Status: In progress — implementation and CI verification pending.**
 
 **Scope**
 
@@ -199,7 +201,7 @@ The following reflects the repository tree and source inspected before this plan
 **Scope**
 
 - Review `prepare_release.py`'s `RELEASE_PATHS` so changes under `runtime/` are included in player-facing release notes and development-only changes are not.
-- Review `tools/validate_mod.py`, `.modfiles` and all CI workflow paths for stale references to developer-tool paths or root `constants.lua`.
+- Review `tools/validate_mod.py`, `.modfiles` and all CI workflow paths for stale references to the old root `constants.lua` path or developer-tool paths.
 - Update architecture/development/release documentation to match the final structure.
 - Add `tests/README.md` explaining the distinction between Python unit tests and the Factorio headless integration scenario.
 - Keep `portal/`, `release-baseline.json`, the Mod Portal workflow and the existing release workflow in their appropriate project-specific locations.
