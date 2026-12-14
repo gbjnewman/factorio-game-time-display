@@ -9,7 +9,6 @@ local DISPLAY_MODE_SETTING = constants.DISPLAY_MODE_SETTING
 local DISPLAY_X_SETTING = constants.DISPLAY_X_SETTING
 local DISPLAY_Y_SETTING = constants.DISPLAY_Y_SETTING
 
-
 --------------------------------------------------------------------------------
 -- Event handlers
 
