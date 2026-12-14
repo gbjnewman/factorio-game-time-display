@@ -189,7 +189,7 @@ The following reflects the repository tree and source inspected before this plan
 
 ### Block 8 — Isolate the test-only remote interface
 
-**Status: Implementation complete — CI verification pending.**
+**Status: CI passed — awaiting merge in [PR #18](https://github.com/gbjnewman/factorio-game-time-display/pull/18).**
 
 **Scope**
 
