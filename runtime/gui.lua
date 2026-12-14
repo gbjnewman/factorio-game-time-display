@@ -312,33 +312,4 @@ function GUI.reposition(event, player)
     reposition_gui(event, player)
 end
 
-function GUI.set_position(player, x, y)
-    if State.get_display_mode(player) ~= "floating" then
-        error("Cannot move the clock while it is not floating")
-    end
-
-    set_gui_location(player, x, y)
-end
-
-function GUI.get_snapshot(player)
-    local frame = player.gui.screen[GUI_FRAME_NAME]
-    local label = frame and frame[GUI_LABEL_NAME]
-    local button = get_docked_button(player)
-    local saved_location = State.get_saved_position(player)
-
-    return {
-        floating_visible = frame ~= nil and frame.valid or false,
-        floating_caption = label and label.caption or nil,
-        floating_drag_target_matches = label ~= nil and label.drag_target == frame,
-        floating_x = frame and frame.location.x or nil,
-        floating_y = frame and frame.location.y or nil,
-        docked_visible = button ~= nil and button.valid or false,
-        docked_caption = button and button.caption or nil,
-        docked_button_type = button and button.type or nil,
-        docked_button_in_mod_gui = button ~= nil and button.parent == get_button_flow(player),
-        saved_x = saved_location and saved_location.x or nil,
-        saved_y = saved_location and saved_location.y or nil
-    }
-end
-
 return GUI
