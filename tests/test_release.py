@@ -55,7 +55,7 @@ class VersionTests(unittest.TestCase):
         self.assertEqual(parse_version("1.2.3"), (1, 2, 3))
 
     def test_rejects_invalid_version(self) -> None:
-        for value in ("1.2", "1.2.3-beta", "one.two.three"):
+        for value in ("1.2", "1.2.3-beta", "01.2.3", "one.two.three"):
             with self.subTest(value=value), self.assertRaises(RuntimeError):
                 parse_version(value)
 
