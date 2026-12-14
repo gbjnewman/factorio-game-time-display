@@ -165,7 +165,7 @@ The following reflects the repository tree and source inspected before this plan
 
 ### Block 7 — Separate event handling from the root entry point
 
-**Status: CI passed — awaiting merge in [PR #17](https://github.com/gbjnewman/factorio-game-time-display/pull/17).**
+**Status: Complete — merged in [PR #17](https://github.com/gbjnewman/factorio-game-time-display/pull/17); full CI passed, including 59 Factorio headless runtime assertions.**
 
 **Scope**
 
@@ -188,6 +188,8 @@ The following reflects the repository tree and source inspected before this plan
 - Root entry points remain in the Factorio-required locations.
 
 ### Block 8 — Isolate the test-only remote interface
+
+**Status: Implementation complete — CI verification pending.**
 
 **Scope**
 
