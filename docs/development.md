@@ -14,8 +14,9 @@ The headless runner downloads the pinned official Factorio 2.1.25 archive and ve
 
 - Factorio entry points and metadata are at the repository root.
 - `graphics/` and `locale/` contain player-facing assets and localisation selected for the package by `.modfiles`.
-- `.modfiles` is the authoritative allowlist for files included in the published Factorio ZIP. Required patterns must match at least one file; prefix a pattern with `?` when it is optional. It includes the current root game files, graphics, locale `.cfg` files and optional future `runtime/**/*.lua` modules. Development files such as `tools/`, `tests/`, `docs/`, `.github/` and `portal/` are excluded by omission.
+- `.modfiles` is the authoritative allowlist for files included in the published Factorio ZIP. Required patterns must match at least one file; prefix a pattern with `?` when it is optional. It includes the current root game files, the required `runtime/constants.lua` module, graphics, locale `.cfg` files and optional additional `runtime/**/*.lua` modules. Development files such as `tools/`, `tests/`, `docs/`, `.github/` and `portal/` are excluded by omission.
 - `portal/` contains the Mod Portal listing source.
+- `runtime/` contains shipped runtime Lua modules; `runtime/constants.lua` exports shared identifiers and layout values as a table.
 - `tools/` contains development-only Python utilities and the Windows development-link setup script.
 - `tests/test_*.py` contains Python unit tests.
 - `tests/factorio-game-time-display-tests/` is a separate Factorio test mod and scenario.
