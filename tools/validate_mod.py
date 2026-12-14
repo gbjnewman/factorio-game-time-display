@@ -26,6 +26,7 @@ REQUIRED_FILES = (
     "runtime/constants.lua",
     "runtime/state.lua",
     "runtime/gui.lua",
+    "runtime/events.lua",
     "data.lua",
     "settings.lua",
     "LICENSE",
@@ -284,9 +285,11 @@ def package_mod(info: dict, output_dir: Path) -> Path:
 
 def check_runtime_cadence() -> None:
     """Guard the clock's recurring work against accidental per-tick execution."""
-    source = (ROOT / "control.lua").read_text(encoding="utf-8")
+    source = (ROOT / "runtime/events.lua").read_text(encoding="utf-8")
+    entrypoint = (ROOT / "control.lua").read_text(encoding="utf-8")
 
-    if re.search(r"script\.on_event\s*\(\s*defines\.events\.on_tick\b", source):
+    every_tick = r"script\.on_event\s*\(\s*defines\.events\.on_tick\b"
+    if re.search(every_tick, source) or re.search(every_tick, entrypoint):
         fail("The mod must not register an every-tick handler for its clock")
 
     required_registrations = (

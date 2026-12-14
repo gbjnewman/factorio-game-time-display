@@ -143,14 +143,14 @@ The following reflects the repository tree and source inspected before this plan
 
 ### Block 6 — Extract clock and GUI responsibilities
 
-**Status: Implementation complete — CI verification pending.**
+**Status: Complete — merged in [PR #16](https://github.com/gbjnewman/factorio-game-time-display/pull/16); full CI passed, including 59 Factorio headless runtime assertions.**
 
 **Scope**
 
 - Move clock caption/update logic and the floating/docked GUI lifecycle into `runtime/gui.lua`, which owns the shared `mod-gui` dependency and the presentation-specific operations.
 - Include GUI creation/destruction, docked button handling, position save/reset, snapping and resolution-change repositioning.
 - Make helper functions such as `calc_width` local to the responsible module rather than global.
-- Keep `control.lua` focused on composing runtime modules and registering or delegating events.
+- Keep `control.lua` focused on composing runtime modules; delegate event registration to `runtime/events.lua`.
 
 **Do not**
 
@@ -164,6 +164,8 @@ The following reflects the repository tree and source inspected before this plan
 - No every-tick clock update is introduced.
 
 ### Block 7 — Separate event handling from the root entry point
+
+**Status: CI passed — awaiting merge in [PR #17](https://github.com/gbjnewman/factorio-game-time-display/pull/17).**
 
 **Scope**
 

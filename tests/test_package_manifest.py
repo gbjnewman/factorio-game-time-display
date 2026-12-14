@@ -34,14 +34,18 @@ def create_fixture(root: Path, include_runtime: bool = True) -> dict:
             + "  Features:\n    - Package test fixture.\n"
         ),
         "control.lua": (
-            "script.on_nth_tick(60, on_nth_tick_60)\n"
-            "script.on_nth_tick(60 * 60 * 60, on_nth_tick_hour)\n"
+            "local Events = require(\"runtime.events\")\n"
+            "Events.register()\n"
         ),
         "data.lua": "-- data stage\n",
         "settings.lua": "-- settings stage\n",
         "runtime/constants.lua": "return {}\n",
         "runtime/state.lua": "return {}\n",
         "runtime/gui.lua": "return {}\n",
+        "runtime/events.lua": (
+            "script.on_nth_tick(60, on_nth_tick_60)\n"
+            "script.on_nth_tick(60 * 60 * 60, on_nth_tick_hour)\n"
+        ),
         "LICENSE": "MIT\n",
         "locale/en/default.cfg": "[mod-setting-name]\nexample=Example\n",
         "graphics/shortcut/clock-24.png": "clock 24",
@@ -78,6 +82,7 @@ def create_fixture(root: Path, include_runtime: bool = True) -> dict:
         "runtime/constants.lua\n"
         "runtime/state.lua\n"
         "runtime/gui.lua\n"
+        "runtime/events.lua\n"
         "LICENSE\n"
         "thumbnail.png\n"
         "?runtime/**/*.lua\n"
@@ -110,6 +115,7 @@ class PackageManifestTests(unittest.TestCase):
                     "runtime/constants.lua",
                     "runtime/state.lua",
                     "runtime/gui.lua",
+                    "runtime/events.lua",
                     "LICENSE",
                     "thumbnail.png",
                     "runtime/example.lua",
@@ -135,7 +141,7 @@ class PackageManifestTests(unittest.TestCase):
                 for path in selected
                 if path.is_relative_to(root / "runtime")
             }
-            self.assertEqual(runtime_files, {"runtime/constants.lua", "runtime/state.lua", "runtime/gui.lua"})
+            self.assertEqual(runtime_files, {"runtime/constants.lua", "runtime/state.lua", "runtime/gui.lua", "runtime/events.lua"})
 
     def test_required_pattern_must_match_a_file(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
