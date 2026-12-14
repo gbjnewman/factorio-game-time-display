@@ -7,7 +7,7 @@ changelog.txt
 control.lua
 data.lua
 settings.lua
-constants.lua
+runtime/constants.lua
 LICENSE
 thumbnail.png
 
