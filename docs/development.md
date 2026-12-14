@@ -14,9 +14,9 @@ The headless runner downloads the pinned official Factorio 2.1.25 archive and ve
 
 - Factorio entry points and metadata are at the repository root.
 - `graphics/` and `locale/` contain player-facing assets and localisation selected for the package by `.modfiles`.
-- `.modfiles` is the authoritative allowlist for files included in the published Factorio ZIP. Required patterns must match at least one file; prefix a pattern with `?` when it is optional. It includes the current root game files, graphics, locale `.cfg` files and optional future `runtime/**/*.lua` modules. Development files such as `scripts/`, `tests/`, `docs/`, `.github/` and `portal/` are excluded by omission.
+- `.modfiles` is the authoritative allowlist for files included in the published Factorio ZIP. Required patterns must match at least one file; prefix a pattern with `?` when it is optional. It includes the current root game files, graphics, locale `.cfg` files and optional future `runtime/**/*.lua` modules. Development files such as `tools/`, `tests/`, `docs/`, `.github/` and `portal/` are excluded by omission.
 - `portal/` contains the Mod Portal listing source.
-- `scripts/` contains development-only Python utilities.
+- `tools/` contains development-only Python utilities.
 - `tests/test_*.py` contains Python unit tests.
 - `tests/factorio-game-time-display-tests/` is a separate Factorio test mod and scenario.
 - `.github/workflows/` contains CI and the two manual workflows.
@@ -46,7 +46,7 @@ These tests cover package-manifest boundaries, release automation and Mod Portal
 ### 3. Validate and package the mod
 
 ```bash
-python3 scripts/validate_mod.py --package-dir dist
+python3 tools/validate_mod.py --package-dir dist
 ```
 
 The validator checks `info.json`, required files, the `.modfiles` manifest, packaged Lua asset references, localisation references, the production clock's update cadence and `changelog.txt`. The manifest is used to select the package contents, and the validator compares the completed ZIP's exact file set with that selection. It then writes the ZIP to `dist/`, using the mod name and version from `info.json`.
@@ -58,7 +58,7 @@ Inspect the generated archive when changing packaging, assets or files required 
 Run this after the package has been built:
 
 ```bash
-python3 scripts/run_factorio_runtime_tests.py
+python3 tools/run_factorio_runtime_tests.py
 ```
 
 The runner installs the validated ZIP into an isolated temporary Factorio mods directory, adds the test mod from `tests/factorio-game-time-display-tests/`, downloads the pinned Factorio 2.1.25 headless Linux build, verifies its SHA-256 checksum and runs the `runtime-tests` scenario.
@@ -69,7 +69,7 @@ The scenario checks the floating and docked displays, settings, shortcut state, 
 
 ## In-game development
 
-On Windows, `setup-dev-link.bat` creates a directory junction from `%USERPROFILE%\factorio-dev\mods\factorio-game-time-display` to the repository checkout. It expects a Factorio development installation at `%USERPROFILE%\factorio-dev`, including its executable and mods directory. It refuses to overwrite an existing destination.
+On Windows, `tools/setup-dev-link.bat` creates a directory junction from `%USERPROFILE%\factorio-dev\mods\factorio-game-time-display` to the repository checkout. It expects a Factorio development installation at `%USERPROFILE%\factorio-dev`, including its executable and mods directory. It refuses to overwrite an existing destination.
 
 When testing a change in game, check the affected behaviour and, where relevant:
 
