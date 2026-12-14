@@ -34,7 +34,6 @@ class RuntimeCadenceTests(unittest.TestCase):
             with patch.object(validate_mod, "ROOT", root):
                 validate_mod.check_runtime_cadence()
 
-
     def test_rejects_every_tick_handler_in_root_entrypoint(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
