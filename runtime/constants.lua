@@ -15,6 +15,8 @@ return {
     -- Per-player settings controlling clock visibility and layout.
     DISPLAY_ENABLED_SETTING = "game-time-display-enabled",
     DISPLAY_MODE_SETTING = "game-time-display-mode",
+    DISPLAY_X_SETTING = "game-time-display-x",
+    DISPLAY_Y_SETTING = "game-time-display-y",
 
     -- Legacy GUI names from previous versions; removed during configuration migration.
     LEGACY_GUI_BUTTON_NAME = "factorio-game-time-display-button",
