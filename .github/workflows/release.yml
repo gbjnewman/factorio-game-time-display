@@ -71,6 +71,7 @@ jobs:
           set -euo pipefail
           runs="$(gh run list \
             --workflow ci.yml \
+            --branch main \
             --commit "$RELEASE_COMMIT_SHA" \
             --event push \
             --limit 20 \
