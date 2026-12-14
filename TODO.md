@@ -147,7 +147,7 @@ The following reflects the repository tree and source inspected before this plan
 
 **Scope**
 
-- Move clock caption/update logic and the floating/docked GUI lifecycle into a cohesive `runtime/gui.lua` or `runtime/display.lua` module; choose the boundary that best fits the actual dependencies.
+- Move clock caption/update logic and the floating/docked GUI lifecycle into `runtime/gui.lua`, which owns the shared `mod-gui` dependency and the presentation-specific operations.
 - Include GUI creation/destruction, docked button handling, position save/reset, snapping and resolution-change repositioning.
 - Make helper functions such as `calc_width` local to the responsible module rather than global.
 - Keep `control.lua` focused on composing runtime modules and registering or delegating events.
