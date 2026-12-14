@@ -21,7 +21,7 @@ The headless runner downloads the pinned official Factorio 2.1.25 archive and ve
 - `tests/test_*.py` contains Python unit tests.
 - `tests/factorio-game-time-display-tests/` is a separate Factorio test mod and scenario.
 - `tests/README.md` explains both test layers, their commands and the headless runner's isolated work-directory requirements.
-- `.github/workflows/` contains CI and the two manual workflows.
+- `.github/workflows/` contains CI, the manual release workflow and the separate manual Mod Portal listing workflow.
 
 ## Local checks
 
@@ -43,7 +43,7 @@ This checks the production mod and the test scenario. It does not prove that Fac
 python3 -m unittest discover -s tests -p 'test_*.py' -v
 ```
 
-These tests cover package-manifest boundaries, release automation, Mod Portal listing-field construction and the production clock's scheduled cadence. They do not replace the in-engine runtime tests. See [the test guide](../tests/README.md) for the full distinction.
+These tests cover package-manifest boundaries, manual release validation and publication safeguards, Mod Portal listing-field construction and the production clock's scheduled cadence. They do not replace the in-engine runtime tests. See [the test guide](../tests/README.md) for the full distinction.
 
 ### 3. Validate and package the mod
 
