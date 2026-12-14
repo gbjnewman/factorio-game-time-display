@@ -46,7 +46,7 @@ jobs:
           if [[ "$GITHUB_RUN_ATTEMPT" -gt 1 ]]; then
             args+=(--resume-completed)
           fi
-          python3 scripts/prepare_release.py "${args[@]}"
+          python3 tools/prepare_release.py "${args[@]}"
 
       - name: Report an already completed release
         if: steps.release.outputs.state == 'already-published'
@@ -57,7 +57,7 @@ jobs:
         if: steps.release.outputs.state != 'already-published'
         env:
           FACTORIO_MOD_PORTAL_UPLOAD_API_KEY: ${{ secrets.FACTORIO_MOD_PORTAL_UPLOAD_API_KEY }}
-        run: python3 scripts/publish_mod.py --check-credentials
+        run: python3 tools/publish_mod.py --check-credentials
 
       - name: Create or recover the release branch
         id: branch
@@ -183,8 +183,8 @@ jobs:
           LAST_RELEASE_VERSION: ${{ steps.release.outputs.last_release_version }}
         run: |
           set -euo pipefail
-          python3 scripts/publish_mod.py --validate-only --package-dir dist
-          python3 scripts/publish_mod.py \
+          python3 tools/publish_mod.py --validate-only --package-dir dist
+          python3 tools/publish_mod.py \
             --check-release-state \
             --version "$RELEASE_VERSION" \
             --expected-latest-version "$LAST_RELEASE_VERSION" \
@@ -272,7 +272,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           RELEASE_COMMIT_SHA: ${{ steps.merge.outputs.sha }}
-        run: python3 scripts/publish_mod.py --package-dir dist
+        run: python3 tools/publish_mod.py --package-dir dist
 
       - name: Remove the temporary release branch
         if: success() && steps.release.outputs.branch != ''

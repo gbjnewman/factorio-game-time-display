@@ -30,7 +30,7 @@ The current repository already has more project-specific infrastructure than the
 - **Release baseline:** retain `release-baseline.json` and its role in release version checks.
 - **Project identity and assets:** retain the MIT licence, attribution, thumbnail, graphics and localisation.
 
-## Audited starting point
+## Audited starting point (before the migration)
 
 The following reflects the repository tree and source inspected before this plan was written:
 
@@ -58,6 +58,8 @@ The following reflects the repository tree and source inspected before this plan
 
 ### Block 2 — Define the published package boundary
 
+**Status: Complete — merged in [PR #12](https://github.com/gbjnewman/factorio-game-time-display/pull/12).**
+
 **Scope**
 
 - Add the template-style `.modfiles` allowlist.
@@ -80,6 +82,8 @@ The following reflects the repository tree and source inspected before this plan
 - Existing metadata, asset and localisation validation remains active.
 
 ### Block 3 — Move developer utilities into `tools/`
+
+**Status: In progress — implementation complete, CI verification pending.** The five Python utilities and Windows development-link script have been moved. Workflow commands, test imports and documentation now use `tools/`. The batch file resolves the repository root from its new location. The `.modfiles` allowlist remains unchanged because `tools/` is excluded by omission.
 
 **Scope**
 
@@ -195,7 +199,7 @@ The following reflects the repository tree and source inspected before this plan
 **Scope**
 
 - Review `prepare_release.py`'s `RELEASE_PATHS` so changes under `runtime/` are included in player-facing release notes and development-only changes are not.
-- Review `validate_mod.py`, `.modfiles` and all CI workflow paths for stale references to `scripts/` or root `constants.lua`.
+- Review `tools/validate_mod.py`, `.modfiles` and all CI workflow paths for stale references to developer-tool paths or root `constants.lua`.
 - Update architecture/development/release documentation to match the final structure.
 - Add `tests/README.md` explaining the distinction between Python unit tests and the Factorio headless integration scenario.
 - Keep `portal/`, `release-baseline.json`, the Mod Portal workflow and the existing release workflow in their appropriate project-specific locations.

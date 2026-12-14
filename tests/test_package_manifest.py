@@ -12,7 +12,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT / "tools"))
 
 import validate_mod
 
@@ -48,7 +48,7 @@ def create_fixture(root: Path, include_runtime: bool = True) -> dict:
         "AGENTS.md": "Agent instructions\n",
         "TODO.md": "Development TODO\n",
         "docs/architecture.md": "Architecture notes\n",
-        "scripts/validate_mod.py": "Development script\n",
+        "tools/validate_mod.py": "Development script\n",
         "tests/test_package_manifest.py": "Test source\n",
         ".github/workflows/ci.yml": "CI workflow\n",
         "portal/description.md": "Mod Portal listing source\n",

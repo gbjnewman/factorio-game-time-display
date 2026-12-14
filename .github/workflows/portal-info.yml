@@ -39,7 +39,7 @@ jobs:
             exit 1
           fi
           if [[ "$APPLY" == "true" ]]; then
-            python3 scripts/update_mod_portal_info.py --apply
+            python3 tools/update_mod_portal_info.py --apply
           else
-            python3 scripts/update_mod_portal_info.py
+            python3 tools/update_mod_portal_info.py
           fi

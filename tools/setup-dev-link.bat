@@ -2,13 +2,13 @@
 setlocal
 
 set "MOD_NAME=factorio-game-time-display"
-for %%I in ("%~dp0.") do set "REPO_DIR=%%~fI"
+for %%I in ("%~dp0..") do set "REPO_DIR=%%~fI"
 set "FACTORIO_DEV_DIR=%USERPROFILE%\factorio-dev"
 set "MODS_DIR=%FACTORIO_DEV_DIR%\mods"
 set "LINK_DIR=%MODS_DIR%\%MOD_NAME%"
 
 if not exist "%REPO_DIR%\info.json" (
-    echo ERROR: info.json was not found beside this script.
+    echo ERROR: info.json was not found in the repository root.
     echo Run this script from the repository checkout.
     goto :failed
 )

@@ -69,14 +69,14 @@ jobs:
         run: python3 -m unittest discover -s tests -p 'test_*.py' -v
 
       - name: Validate metadata, assets, localisation and build package
-        run: python3 scripts/validate_mod.py --package-dir dist
+        run: python3 tools/validate_mod.py --package-dir dist
 
       - name: Validate release publisher package
         if: github.event_name == 'workflow_dispatch' && (startsWith(github.ref, 'refs/heads/release/') || github.ref == 'refs/heads/main')
-        run: python3 scripts/publish_mod.py --validate-only --package-dir dist
+        run: python3 tools/publish_mod.py --validate-only --package-dir dist
 
       - name: Run Factorio headless runtime tests
-        run: python3 scripts/run_factorio_runtime_tests.py
+        run: python3 tools/run_factorio_runtime_tests.py
         env:
           FACTORIO_TEST_WORKDIR: ${{ runner.temp }}/factorio-game-time-display-runtime-tests
 

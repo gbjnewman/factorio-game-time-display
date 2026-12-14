@@ -30,7 +30,7 @@ Do not manually create a ZIP and upload a different artifact. The workflow publi
 4. Choose the version selection: `auto`, `patch`, `minor` or `major`.
 5. Start the workflow and monitor the run to completion.
 
-The workflow calls `scripts/prepare_release.py` to select or resume a candidate version and generate the matching Factorio changelog section. The initial release-history fallback is recorded in `release-baseline.json`; subsequent history is resolved from version tags.
+The workflow calls `tools/prepare_release.py` to select or resume a candidate version and generate the matching Factorio changelog section. The initial release-history fallback is recorded in `release-baseline.json`; subsequent history is resolved from version tags.
 
 The changelog generator considers commits affecting shipped mod paths only: the current root Lua entry points and constants, `info.json`, graphics, locale, migrations and thumbnail. Documentation and development-tool-only changes are not player-facing release entries.
 
