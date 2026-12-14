@@ -35,7 +35,11 @@ CATEGORY_ORDER = (
 RELEASE_PATHS = (
     "control.lua",
     "data.lua",
+    "data-updates.lua",
+    "data-final-fixes.lua",
     "settings.lua",
+    "settings-updates.lua",
+    "settings-final-fixes.lua",
     "runtime/",
     "info.json",
     "graphics/",
