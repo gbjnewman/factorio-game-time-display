@@ -21,7 +21,7 @@ Use the repository as the source of truth. Do not assume that a previous convers
 - Keep player-facing text in `locale/en/default.cfg`. Do not hardcode UI text in Lua when it should be translated.
 - Preserve save compatibility. Runtime state currently lives under `storage.ptplus`, keyed by player name. The saved floating-window position uses `loc1` and `loc2`; configuration-change handling also migrates the legacy `player_state.mode` value into the display-mode setting.
 - Treat the existing setting names, shortcut name, GUI element names, storage keys and legacy GUI cleanup as compatibility contracts. Rename or change them only with an explicit, tested migration.
-- The existing root `constants.lua` defines globals consumed by `control.lua`. Do not opportunistically move or redesign it as part of unrelated work; runtime restructuring is tracked in `TODO.md`.
+- Shared runtime identifiers and layout values live in `runtime/constants.lua`, which returns a table consumed by `control.lua` through a local `require`. Keep these names and values stable; further runtime restructuring is tracked in `TODO.md`.
 - The clock refreshes on a 60-tick schedule. Floating-window position maintenance runs hourly. Do not introduce per-tick work for the production mod's clock.
 - The test scenario has its own `on_tick` handler. That is test-harness code, not a production clock update.
 - The remote interface `game-time-display-test` is registered only when the dedicated `factorio-game-time-display-tests` mod is active. Keep test hooks out of normal gameplay.
