@@ -39,7 +39,7 @@ def create_fixture(root: Path, include_runtime: bool = True) -> dict:
         ),
         "data.lua": "-- data stage\n",
         "settings.lua": "-- settings stage\n",
-        "constants.lua": "-- runtime constants\n",
+        "runtime/constants.lua": "return {}\n",
         "LICENSE": "MIT\n",
         "locale/en/default.cfg": "[mod-setting-name]\nexample=Example\n",
         "graphics/shortcut/clock-24.png": "clock 24",
@@ -73,7 +73,7 @@ def create_fixture(root: Path, include_runtime: bool = True) -> dict:
         "control.lua\n"
         "data.lua\n"
         "settings.lua\n"
-        "constants.lua\n"
+        "runtime/constants.lua\n"
         "LICENSE\n"
         "thumbnail.png\n"
         "?runtime/**/*.lua\n"
@@ -103,7 +103,7 @@ class PackageManifestTests(unittest.TestCase):
                     "control.lua",
                     "data.lua",
                     "settings.lua",
-                    "constants.lua",
+                    "runtime/constants.lua",
                     "LICENSE",
                     "thumbnail.png",
                     "runtime/example.lua",
@@ -116,7 +116,7 @@ class PackageManifestTests(unittest.TestCase):
                 self.assertEqual(set(archive.namelist()), expected)
                 self.assertIsNone(archive.testzip())
 
-    def test_optional_runtime_pattern_can_match_nothing(self) -> None:
+    def test_runtime_directory_contains_required_constants_without_optional_module(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             create_fixture(root, include_runtime=False)
@@ -124,7 +124,12 @@ class PackageManifestTests(unittest.TestCase):
             with patch.object(validate_mod, "ROOT", root):
                 selected = validate_mod.resolve_package_files()
 
-            self.assertFalse(any(path.is_relative_to(root / "runtime") for path in selected))
+            runtime_files = {
+                path.relative_to(root).as_posix()
+                for path in selected
+                if path.is_relative_to(root / "runtime")
+            }
+            self.assertEqual(runtime_files, {"runtime/constants.lua"})
 
     def test_required_pattern_must_match_a_file(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

@@ -25,7 +25,7 @@ Displays elapsed in-game time as a movable clock or as a button in Factorio's to
 - `.modfiles` — explicit allowlist of files shipped in the Factorio ZIP.
 - `tools/` — development, validation, packaging and release utilities.
 - `tests/` — Python unit tests and a separate Factorio headless runtime test mod.
-- `control.lua`, `data.lua`, `settings.lua`, `constants.lua` — Factorio entry points and current runtime constants.
+- `control.lua`, `data.lua`, `settings.lua` — Factorio root entry points; `runtime/constants.lua` — shared runtime constants.
 
 Factorio-recognised entry points remain at the repository root. See [the architecture guide](docs/architecture.md) for the current implementation and save-compatibility details.
 

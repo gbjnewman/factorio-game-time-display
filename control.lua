@@ -1,4 +1,13 @@
-require "constants"
+local constants = require("runtime.constants")
+local GUI_FRAME_NAME = constants.GUI_FRAME_NAME
+local GUI_LABEL_NAME = constants.GUI_LABEL_NAME
+local GUI_MODE_BUTTON_NAME = constants.GUI_MODE_BUTTON_NAME
+local SHORTCUT_NAME = constants.SHORTCUT_NAME
+local DISPLAY_ENABLED_SETTING = constants.DISPLAY_ENABLED_SETTING
+local DISPLAY_MODE_SETTING = constants.DISPLAY_MODE_SETTING
+local LEGACY_GUI_BUTTON_NAME = constants.LEGACY_GUI_BUTTON_NAME
+local LEGACY_GUI_TOGGLE_BUTTON_NAME = constants.LEGACY_GUI_TOGGLE_BUTTON_NAME
+local GUI_SNAP_MARGIN = constants.GUI_SNAP_MARGIN
 
 local mod_gui = require("mod-gui")
 
