@@ -52,7 +52,7 @@ Use the repository as the source of truth. Do not assume that a previous convers
 
 Do not claim that CI, Factorio runtime tests or an in-game test passed unless the corresponding result was actually observed.
 
-The template migration is divided into blocks in `TODO.md`. Work on one block at a time, use a separate pull request for each block, and do not begin the next block until the current one is merged and its required checks pass.
+The template migration is complete. For future structural work, record a narrow scope in `TODO.md` and use a separate pull request for each independently reviewable block. Do not begin a dependent block until the current one is merged and its required checks pass.
 
 Do not silently hand work to another agent or service. Keep the user informed about the tools and execution path when that affects responsibility or verification.
 
