@@ -25,8 +25,12 @@ from publish_mod import (  # noqa: E402
 )
 
 
-VERSION = "0.2.8"
 MOD_NAME = "factorio-game-time-display"
+RELEASE_INFO = json.loads((ROOT / "info.json").read_text(encoding="utf-8"))
+VERSION = RELEASE_INFO["version"]
+MAJOR, MINOR, PATCH = (int(part) for part in VERSION.split("."))
+NEXT_VERSION = f"{MAJOR}.{MINOR}.{PATCH + 1}"
+MISMATCH_VERSION = "0.0.1" if VERSION != "0.0.1" else "0.0.2"
 
 
 def make_package(directory: Path, changelog_version: str = VERSION) -> Path:
@@ -81,14 +85,14 @@ class PortalIdempotencyTests(unittest.TestCase):
 
     @patch("publish_mod.fetch_portal_releases")
     def test_older_candidate_is_rejected(self, fetch_releases) -> None:
-        fetch_releases.return_value = [{"version": "0.2.9", "sha1": "newer"}]
+        fetch_releases.return_value = [{"version": NEXT_VERSION, "sha1": "newer"}]
         with self.assertRaisesRegex(RuntimeError, "not newer than the latest"):
             portal_upload_is_current(VERSION, "abcdef")
 
     @patch("publish_mod.fetch_portal_releases")
     def test_newer_candidate_can_be_published(self, fetch_releases) -> None:
         fetch_releases.return_value = [{"version": VERSION, "sha1": "previous"}]
-        self.assertFalse(portal_upload_is_current("0.2.9", "candidate"))
+        self.assertFalse(portal_upload_is_current(NEXT_VERSION, "candidate"))
 
 
 class ReleasePackageTests(unittest.TestCase):
@@ -101,7 +105,7 @@ class ReleasePackageTests(unittest.TestCase):
 
     def test_changelog_version_must_match_package(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
-            package = make_package(Path(temporary), changelog_version="0.2.7")
+            package = make_package(Path(temporary), changelog_version=MISMATCH_VERSION)
             with self.assertRaisesRegex(RuntimeError, "newest changelog section"):
                 validate_package(package)
 
