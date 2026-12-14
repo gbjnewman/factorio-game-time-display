@@ -32,7 +32,7 @@ Do not manually create a ZIP and upload a different artifact. The workflow publi
 
 The workflow calls `tools/prepare_release.py` to select or resume a candidate version and generate the matching Factorio changelog section. The initial release-history fallback is recorded in `release-baseline.json`; subsequent history is resolved from version tags.
 
-The changelog generator considers commits affecting shipped mod paths only: the root Lua entry points, all of `runtime/`, `info.json`, graphics, locale, migrations and thumbnail. Documentation and development-tool-only changes are not player-facing release entries.
+The changelog generator considers commits affecting shipped mod paths only: `control.lua`, `data.lua`, the optional `data-updates.lua` and `data-final-fixes.lua` stage files, `settings.lua`, the optional `settings-updates.lua` and `settings-final-fixes.lua` stage files, all of `runtime/`, `info.json`, graphics, locale, migrations and thumbnail. It excludes documentation, tests, development tools, workflows, Mod Portal listing sources and release-tracking files.
 
 ### Validation and publication safeguards
 

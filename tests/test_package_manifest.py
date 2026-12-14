@@ -47,6 +47,7 @@ def create_fixture(root: Path, include_runtime: bool = True) -> dict:
             "script.on_nth_tick(60 * 60 * 60, on_nth_tick_hour)\n"
         ),
         "runtime/test_interface.lua": "return {}\n",
+        "migrations/example.lua": "-- migration fixture\n",
         "LICENSE": "MIT\n",
         "locale/en/default.cfg": "[mod-setting-name]\nexample=Example\n",
         "graphics/shortcut/clock-24.png": "clock 24",
@@ -88,6 +89,7 @@ def create_fixture(root: Path, include_runtime: bool = True) -> dict:
         "LICENSE\n"
         "thumbnail.png\n"
         "?runtime/**/*.lua\n"
+        "?migrations/**/*.lua\n"
         "locale/**/*.cfg\n"
         "graphics/**/*\n",
         encoding="utf-8",
@@ -122,6 +124,7 @@ class PackageManifestTests(unittest.TestCase):
                     "LICENSE",
                     "thumbnail.png",
                     "runtime/example.lua",
+                    "migrations/example.lua",
                     "locale/en/default.cfg",
                     "graphics/shortcut/clock-24.png",
                     "graphics/shortcut/clock-56.png",

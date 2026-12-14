@@ -77,11 +77,11 @@ The production entry point requires `runtime/test_interface.lua` and registers t
 
 The test mod is under `tests/factorio-game-time-display-tests/`. Its `runtime-tests` scenario drives the test interface to check initialisation, returning-player reinitialisation, floating/docked switching, position persistence, right-click reset, resolution-change repositioning, legacy layout migration during a configuration change, shortcut behaviour, hiding/showing, the 60-tick clock update and update-timer profiling.
 
-The test scenario has its own `on_tick` handler to coordinate assertions. This does not change the production mod's scheduled update model.
+The test scenario has its own `on_tick` handler to coordinate assertions. This does not change the production mod's scheduled update model. The Python unit tests and headless scenario have separate purposes; see [the test guide](../tests/README.md) for their commands and boundaries.
 
 ## Published package
 
-The `.modfiles` manifest is the authoritative allowlist for the published ZIP. Required patterns must match at least one file; prefixing a pattern with `?` makes it optional. The manifest includes the current Factorio root files, the required `runtime/constants.lua`, `runtime/state.lua`, `runtime/gui.lua`, `runtime/events.lua` and `runtime/test_interface.lua` modules, `LICENSE`, `thumbnail.png`, all graphics, locale `.cfg` files, optional future Factorio stage entry points and optional additional `runtime/**/*.lua` modules.
+The `.modfiles` manifest is the authoritative allowlist for the published ZIP. Required patterns must match at least one file; prefixing a pattern with `?` makes it optional. The manifest includes the current Factorio root files, the required `runtime/constants.lua`, `runtime/state.lua`, `runtime/gui.lua`, `runtime/events.lua` and `runtime/test_interface.lua` modules, `LICENSE`, `thumbnail.png`, all graphics, locale `.cfg` files, optional future Factorio stage entry points, optional `migrations/**/*.lua` scripts and optional additional `runtime/**/*.lua` modules.
 
 The manifest deliberately excludes development-only content, including `tools/`, `tests/`, `docs/`, `.github/`, `portal/`, `release-baseline.json`, `README.md`, `AGENTS.md` and `TODO.md`.
 
