@@ -20,6 +20,7 @@ The headless runner downloads the pinned official Factorio 2.1.25 archive and ve
 - `tools/` contains development-only Python utilities and the Windows development-link setup script.
 - `tests/test_*.py` contains Python unit tests.
 - `tests/factorio-game-time-display-tests/` is a separate Factorio test mod and scenario.
+- `tests/README.md` explains both test layers, their commands and the headless runner's isolated work-directory requirements.
 - `.github/workflows/` contains CI and the two manual workflows.
 
 ## Local checks
@@ -42,7 +43,7 @@ This checks the production mod and the test scenario. It does not prove that Fac
 python3 -m unittest discover -s tests -p 'test_*.py' -v
 ```
 
-These tests cover package-manifest boundaries, release automation and Mod Portal listing-field construction. They do not replace the in-engine runtime tests.
+These tests cover package-manifest boundaries, release automation, Mod Portal listing-field construction and the production clock's scheduled cadence. They do not replace the in-engine runtime tests. See [the test guide](../tests/README.md) for the full distinction.
 
 ### 3. Validate and package the mod
 
@@ -66,7 +67,7 @@ The runner installs the validated ZIP into an isolated temporary Factorio mods d
 
 The runner deletes and recreates its dedicated work directory before execution. By default this is `factorio-game-time-display-runtime-tests` under the system temporary directory. If setting `FACTORIO_TEST_WORKDIR`, use a dedicated directory with that exact final directory name; never point it at the repository, home directory or any directory containing unrelated files. CI sets this variable to a dedicated runner temporary path.
 
-The scenario checks new-player initialisation, returning-player reinitialisation, floating and docked displays, settings, shortcut state, saved position, right-click reset, resolution-change repositioning, legacy layout migration during a configuration change, visibility changes, the 60-tick clock update and update-timer profiling. The runner writes the Factorio log inside its work directory.
+The scenario checks new-player initialisation, returning-player reinitialisation, floating and docked displays, settings, shortcut state, saved position, right-click reset, resolution-change repositioning, legacy layout migration during a configuration change, visibility changes, the 60-tick clock update and update-timer profiling. See [the test guide](../tests/README.md) for the complete test-layer overview. The runner writes the Factorio log inside its work directory.
 
 ## In-game development
 
