@@ -54,13 +54,12 @@ def create_fixture(root: Path, include_runtime: bool = True) -> dict:
         "graphics/shortcut/clock-56.png": "clock 56",
         "README.md": "Development documentation\n",
         "AGENTS.md": "Agent instructions\n",
-        "TODO.md": "Development TODO\n",
+        "docs/TODO.md": "Development TODO\n",
         "docs/architecture.md": "Architecture notes\n",
         "tools/validate_mod.py": "Development script\n",
         "tests/test_package_manifest.py": "Test source\n",
         ".github/workflows/ci.yml": "CI workflow\n",
         "portal/description.md": "Mod Portal listing source\n",
-        "release-baseline.json": "{}\n",
     }
     if include_runtime:
         files["runtime/example.lua"] = "return {}\n"
