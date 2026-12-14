@@ -2,11 +2,13 @@ local constants = require("runtime.constants")
 local State = require("runtime.state")
 local GUI = require("runtime.gui")
 local Events = require("runtime.events")
+local mod_gui = require("mod-gui")
 
 local TestInterface = {}
 
 local GUI_FRAME_NAME = constants.GUI_FRAME_NAME
 local GUI_LABEL_NAME = constants.GUI_LABEL_NAME
+local GUI_MODE_BUTTON_NAME = constants.GUI_MODE_BUTTON_NAME
 local SHORTCUT_NAME = constants.SHORTCUT_NAME
 local DISPLAY_ENABLED_SETTING = constants.DISPLAY_ENABLED_SETTING
 local DISPLAY_MODE_SETTING = constants.DISPLAY_MODE_SETTING
@@ -17,6 +19,43 @@ local function get_test_player(player_index)
         error("Test player does not exist: " .. tostring(player_index))
     end
     return player
+end
+
+local function set_floating_position(player, x, y)
+    if State.get_display_mode(player) ~= "floating" then
+        error("Cannot move the clock while it is not floating")
+    end
+
+    local frame = player.gui.screen[GUI_FRAME_NAME]
+    if not frame then
+        return
+    end
+
+    frame.location = {x, y}
+    local location = frame.location
+    State.save_position(player, location.x, location.y)
+end
+
+local function get_gui_snapshot(player)
+    local frame = player.gui.screen[GUI_FRAME_NAME]
+    local label = frame and frame[GUI_LABEL_NAME]
+    local button_flow = mod_gui.get_button_flow(player)
+    local button = button_flow[GUI_MODE_BUTTON_NAME]
+    local saved_location = State.get_saved_position(player)
+
+    return {
+        floating_visible = frame ~= nil and frame.valid or false,
+        floating_caption = label and label.caption or nil,
+        floating_drag_target_matches = label ~= nil and label.drag_target == frame,
+        floating_x = frame and frame.location.x or nil,
+        floating_y = frame and frame.location.y or nil,
+        docked_visible = button ~= nil and button.valid or false,
+        docked_caption = button and button.caption or nil,
+        docked_button_type = button and button.type or nil,
+        docked_button_in_mod_gui = button ~= nil and button.parent == button_flow,
+        saved_x = saved_location and saved_location.x or nil,
+        saved_y = saved_location and saved_location.y or nil
+    }
 end
 
 local function test_set_display_mode(player_index, mode)
@@ -65,7 +104,7 @@ function TestInterface.register()
         get_state = function(player_index)
             local player = get_test_player(player_index)
             State.ensure_player(player)
-            local gui_state = GUI.get_snapshot(player)
+            local gui_state = get_gui_snapshot(player)
 
             return {
                 display_mode = State.get_display_mode(player),
@@ -104,7 +143,7 @@ function TestInterface.register()
         end,
 
         move_floating = function(player_index, x, y)
-            GUI.set_position(get_test_player(player_index), x, y)
+            set_floating_position(get_test_player(player_index), x, y)
         end,
 
         reset_position = function(player_index)
@@ -132,7 +171,7 @@ function TestInterface.register()
 
             -- Preserve the current position as the previous-resolution position,
             -- matching the state consumed by the real resolution-change handler.
-            GUI.set_position(player, frame.location.x, frame.location.y)
+            set_floating_position(player, frame.location.x, frame.location.y)
 
             local resolution = player.display_resolution
             Events.on_player_display_resolution_changed({
