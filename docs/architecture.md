@@ -15,8 +15,8 @@ This mod does not currently need separate settings-update, data-update, data-fin
 
 ## Current source layout
 
-- `control.lua` contains the runtime implementation and event registrations. It loads the local constants from `constants.lua` and Factorio's `mod-gui` module.
-- `constants.lua` defines the GUI element names, shortcut name, setting names, legacy GUI names and screen-edge snap margin. These are currently globals used by `control.lua`.
+- `control.lua` contains the runtime implementation and event registrations. It loads the local constants table from `runtime/constants.lua` and Factorio's `mod-gui` module.
+- `runtime/constants.lua` returns a table containing the GUI element names, shortcut name, setting names, legacy GUI names and screen-edge snap margin. `control.lua` consumes these values through local bindings; the module introduces no globals.
 - `settings.lua` declares four `runtime-per-user` settings:
   - `game-time-display-mode`: `floating` or `docked`.
   - `game-time-display-enabled`: show or hide the clock independently of its selected layout.
@@ -77,7 +77,7 @@ The test scenario has its own `on_tick` handler to coordinate assertions. This d
 
 ## Published package
 
-The `.modfiles` manifest is the authoritative allowlist for the published ZIP. Required patterns must match at least one file; prefixing a pattern with `?` makes it optional. The manifest includes the current Factorio root files, `LICENSE`, `thumbnail.png`, all graphics, locale `.cfg` files, optional future Factorio stage entry points and optional `runtime/**/*.lua` modules.
+The `.modfiles` manifest is the authoritative allowlist for the published ZIP. Required patterns must match at least one file; prefixing a pattern with `?` makes it optional. The manifest includes the current Factorio root files, the required `runtime/constants.lua` module, `LICENSE`, `thumbnail.png`, all graphics, locale `.cfg` files, optional future Factorio stage entry points and optional additional `runtime/**/*.lua` modules.
 
 The manifest deliberately excludes development-only content, including `tools/`, `tests/`, `docs/`, `.github/`, `portal/`, `release-baseline.json`, `README.md`, `AGENTS.md` and `TODO.md`.
 
