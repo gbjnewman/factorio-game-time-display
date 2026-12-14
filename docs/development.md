@@ -14,9 +14,9 @@ The headless runner downloads the pinned official Factorio 2.1.25 archive and ve
 
 - Factorio entry points and metadata are at the repository root.
 - `graphics/` and `locale/` contain player-facing assets and localisation selected for the package by `.modfiles`.
-- `.modfiles` is the authoritative allowlist for files included in the published Factorio ZIP. Required patterns must match at least one file; prefix a pattern with `?` when it is optional. It includes the current root game files, the required `runtime/constants.lua`, `runtime/state.lua` and `runtime/gui.lua` modules, graphics, locale `.cfg` files and optional additional `runtime/**/*.lua` modules. Development files such as `tools/`, `tests/`, `docs/`, `.github/` and `portal/` are excluded by omission.
+- `.modfiles` is the authoritative allowlist for files included in the published Factorio ZIP. Required patterns must match at least one file; prefix a pattern with `?` when it is optional. It includes the current root game files, the required `runtime/constants.lua`, `runtime/state.lua`, `runtime/gui.lua` and `runtime/events.lua` modules, graphics, locale `.cfg` files and optional additional `runtime/**/*.lua` modules. Development files such as `tools/`, `tests/`, `docs/`, `.github/` and `portal/` are excluded by omission.
 - `portal/` contains the Mod Portal listing source.
-- `runtime/` contains shipped runtime Lua modules. `runtime/constants.lua` exports shared identifiers and layout values; `runtime/state.lua` owns persistent player state and per-player display-setting access; `runtime/gui.lua` owns clock formatting, GUI lifecycle and position handling.
+- `runtime/` contains shipped runtime Lua modules. `runtime/constants.lua` exports shared identifiers and layout values; `runtime/state.lua` owns persistent player state and per-player display-setting access; `runtime/gui.lua` owns clock formatting, GUI lifecycle and position handling; `runtime/events.lua` owns production event handlers and registrations.
 - `tools/` contains development-only Python utilities and the Windows development-link setup script.
 - `tests/test_*.py` contains Python unit tests.
 - `tests/factorio-game-time-display-tests/` is a separate Factorio test mod and scenario.
@@ -50,7 +50,7 @@ These tests cover package-manifest boundaries, release automation and Mod Portal
 python3 tools/validate_mod.py --package-dir dist
 ```
 
-The validator checks `info.json`, required files, the `.modfiles` manifest, packaged Lua asset references, localisation references, the production clock's update cadence and `changelog.txt`. The manifest is used to select the package contents, and the validator compares the completed ZIP's exact file set with that selection. It then writes the ZIP to `dist/`, using the mod name and version from `info.json`.
+The validator checks `info.json`, required files, the `.modfiles` manifest, packaged Lua asset references, localisation references, the production clock's update cadence in `runtime/events.lua` and `changelog.txt`. The manifest is used to select the package contents, and the validator compares the completed ZIP's exact file set with that selection. It then writes the ZIP to `dist/`, using the mod name and version from `info.json`.
 
 Inspect the generated archive when changing packaging, assets or files required by Factorio. The ZIP should have one top-level directory named `factorio-game-time-display_<version>`.
 
