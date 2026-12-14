@@ -31,9 +31,7 @@ The workflow is manual-only. A normal push or merge never publishes a release.
 2. Confirms the requested version matches `info.json` and the newest changelog entry.
 3. Requires a successful push-triggered CI run for that exact commit.
 4. Builds the ZIP with `tools/validate_mod.py` using the repository's `.modfiles` allowlist.
-5. Validates the ZIP, metadata and changelog with `tools/publish_mod.py`.
-6. Uploads the ZIP to the Factorio Mod Portal.
-7. Creates the matching GitHub Release and `v<version>` tag, using the changelog as release notes.
+5. `tools/publish_mod.py` validates the ZIP and changelog, checks the Mod Portal's current release history and checksum, uploads the ZIP, and creates the matching GitHub Release and `v<version>` tag using the changelog as release notes.
 
 It does not modify Git, push commits, create release branches, create pull requests, merge anything or dispatch another CI run.
 
