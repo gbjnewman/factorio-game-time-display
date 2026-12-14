@@ -2,7 +2,7 @@
 deploy.sh
 
 # Build output
-/dist/
+dist/
 
 # Python
 __pycache__/
