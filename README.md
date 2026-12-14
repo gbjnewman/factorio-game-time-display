@@ -50,7 +50,7 @@ Pull requests targeting `main` and pushes to `main` or `dev` run CI. CI validate
 
 Publishing is not triggered by a normal push. The two manual workflows are separate:
 
-- **Publish Mod Portal Release** — prepares a version, validates the exact CI-produced package, then publishes it to the Factorio Mod Portal and creates the matching GitHub Release.
+- **Release** — manually publishes the version already committed in `info.json` and `changelog.txt`. It requires successful CI for that exact `main` commit, rebuilds and validates the package, then publishes to the Factorio Mod Portal and creates the matching GitHub Release.
 - **Update Mod Portal Information** — previews or applies changes to the existing listing description, FAQ and metadata without publishing a new mod version.
 
 Read [docs/release.md](docs/release.md) before running either workflow. Both require the configured `FACTORIO_MOD_PORTAL_UPLOAD_API_KEY` secret for operations that contact the Mod Portal.
