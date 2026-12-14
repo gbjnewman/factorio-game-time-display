@@ -1,4 +1,5 @@
 local constants = require("runtime.constants")
+local State = require("runtime.state")
 local GUI_FRAME_NAME = constants.GUI_FRAME_NAME
 local GUI_LABEL_NAME = constants.GUI_LABEL_NAME
 local GUI_MODE_BUTTON_NAME = constants.GUI_MODE_BUTTON_NAME
@@ -10,28 +11,6 @@ local LEGACY_GUI_TOGGLE_BUTTON_NAME = constants.LEGACY_GUI_TOGGLE_BUTTON_NAME
 local GUI_SNAP_MARGIN = constants.GUI_SNAP_MARGIN
 
 local mod_gui = require("mod-gui")
-
-local function get_player_state(player)
-    storage.ptplus = storage.ptplus or {}
-
-    local player_state = storage.ptplus[player.name]
-    if not player_state then
-        player_state = {}
-        storage.ptplus[player.name] = player_state
-    end
-
-    -- Older versions stored the selected layout in player_state.mode.
-    -- Version 0.2.7 migrates that value into the runtime-per-user setting.
-    return player_state
-end
-
-local function get_display_mode(player)
-    local mode = settings.get_player_settings(player)[DISPLAY_MODE_SETTING].value
-    if mode == "docked" then
-        return "docked"
-    end
-    return "floating"
-end
 
 local function get_clock_caption()
     local total_seconds = math.floor(game.tick / 60)
@@ -110,10 +89,10 @@ local function remove_legacy_buttons(player)
 end
 
 local function update_timer(player)
-    local player_state = get_player_state(player)
+    State.ensure_player(player)
     local caption = get_clock_caption()
 
-    if get_display_mode(player) == "docked" then
+    if State.get_display_mode(player) == "docked" then
         local button = get_docked_button(player)
         if button then
             button.caption = caption
@@ -162,11 +141,7 @@ local function save_gui_location(player)
         return
     end
 
-    local player_state = get_player_state(player)
-
-    -- Keep the previous location as a fallback for resolution-change events.
-    player_state.loc1 = player_state.loc2
-    player_state.loc2 = {x = frame.location.x, y = frame.location.y}
+    State.save_position(player, frame.location.x, frame.location.y)
 end
 
 local function set_gui_location(player, x, y)
@@ -180,31 +155,29 @@ local function set_gui_location(player, x, y)
 end
 
 local function reset_gui_location(player)
-    local player_settings = settings.get_player_settings(player)
-    local x = player_settings["game-time-display-x"].value
-    local y = player_settings["game-time-display-y"].value
+    local position = State.get_default_position(player)
 
-    set_gui_location(player, x, y)
-    set_gui_location(player, x, y) -- Override Factorio's location buffering.
+    set_gui_location(player, position.x, position.y)
+    set_gui_location(player, position.x, position.y) -- Override Factorio's location buffering.
 end
 
 local function apply_display(player)
-    local player_state = get_player_state(player)
+    State.ensure_player(player)
     local frame = player.gui.screen[GUI_FRAME_NAME]
 
     -- The per-player mod setting hides the clock without changing its mode.
-    if not settings.get_player_settings(player)[DISPLAY_ENABLED_SETTING].value then
+    if not State.is_display_enabled(player) then
         if frame then
             save_gui_location(player)
             destroy_gui(player)
         end
 
         remove_docked_button(player)
-        update_shortcut_state(player, get_display_mode(player) == "docked")
+        update_shortcut_state(player, State.get_display_mode(player) == "docked")
         return
     end
 
-    local display_mode = get_display_mode(player)
+    local display_mode = State.get_display_mode(player)
 
     if display_mode == "floating" then
         -- There is deliberately no clock icon in the top-left mod button flow
@@ -214,7 +187,7 @@ local function apply_display(player)
         if not frame then
             create_gui(player)
 
-            local saved_location = player_state.loc2
+            local saved_location = State.get_saved_position(player)
             if saved_location then
                 set_gui_location(player, saved_location.x, saved_location.y)
                 set_gui_location(player, saved_location.x, saved_location.y)
@@ -232,12 +205,12 @@ local function apply_display(player)
         ensure_docked_button(player)
     end
 
-    update_shortcut_state(player, get_display_mode(player) == "docked")
+    update_shortcut_state(player, State.get_display_mode(player) == "docked")
     update_timer(player)
 end
 
 local function init_gui(player, rebuild)
-    get_player_state(player)
+    State.ensure_player(player)
     remove_legacy_buttons(player)
 
     if rebuild then
@@ -297,8 +270,8 @@ function calc_width(player)
 end
 
 local function reposition_gui(event, player)
-    local player_state = get_player_state(player)
-    if get_display_mode(player) ~= "floating" or not player_state.loc1 then
+    local saved_location = State.get_previous_position(player)
+    if State.get_display_mode(player) ~= "floating" or not saved_location then
         return
     end
 
@@ -311,7 +284,6 @@ local function reposition_gui(event, player)
         return
     end
 
-    local saved_location = player_state.loc1
     local x = math.floor(saved_location.x / previous_width * current_width)
     local y = math.floor(saved_location.y / previous_height * current_height)
 
@@ -324,7 +296,7 @@ end
 
 local function on_nth_tick_60()
     for _, player in pairs(game.players) do
-        if storage.ptplus and storage.ptplus[player.name] then
+        if State.has_player(player) then
             update_timer(player)
         end
     end
@@ -332,8 +304,7 @@ end
 
 local function on_nth_tick_hour()
     for _, player in pairs(game.players) do
-        local player_state = storage.ptplus and storage.ptplus[player.name]
-        if player_state and get_display_mode(player) == "floating" then
+        if State.has_player(player) and State.get_display_mode(player) == "floating" then
             snap_gui(player)
         end
     end
@@ -349,11 +320,11 @@ local function on_lua_shortcut(event)
         return
     end
 
-    local current_mode = get_display_mode(player)
+    local current_mode = State.get_display_mode(player)
     local next_mode = current_mode == "floating" and "docked" or "floating"
 
     -- Keep the mod-menu dropdown and shortcut-bar control synchronized.
-    settings.get_player_settings(player)[DISPLAY_MODE_SETTING] = {value = next_mode}
+    State.set_display_mode(player, next_mode)
     apply_display(player)
 end
 
@@ -369,9 +340,9 @@ end
 local function on_gui_location_changed(event)
     if event.element.name == GUI_FRAME_NAME then
         local player = game.players[event.player_index]
-        local player_state = player and get_player_state(player)
+        local has_player_state = player and State.has_player(player)
 
-        if player_state and get_display_mode(player) == "floating" then
+        if has_player_state and State.get_display_mode(player) == "floating" then
             snap_gui(player)
         end
     end
@@ -390,27 +361,19 @@ local function on_runtime_mod_setting_changed(event)
     if event.setting == DISPLAY_ENABLED_SETTING
         or event.setting == DISPLAY_MODE_SETTING then
         apply_display(player)
-    elseif event.setting == "game-time-display-x" or event.setting == "game-time-display-y" then
-        if get_display_mode(player) == "floating"
-            and settings.get_player_settings(player)[DISPLAY_ENABLED_SETTING].value then
+    elseif event.setting == DISPLAY_X_SETTING or event.setting == DISPLAY_Y_SETTING then
+        if State.get_display_mode(player) == "floating" and State.is_display_enabled(player) then
             reset_gui_location(player)
         end
     end
 end
 
 local function on_configuration_changed()
-    storage.ptplus = storage.ptplus or {}
+    State.ensure_storage()
 
     for _, player in pairs(game.players) do
-        local player_state = storage.ptplus and storage.ptplus[player.name]
-
-        -- Migrate the saved layout from versions before the Display mode setting.
-        if player_state and (player_state.mode == "floating" or player_state.mode == "docked") then
-            settings.get_player_settings(player)[DISPLAY_MODE_SETTING] = {value = player_state.mode}
-            player_state.mode = nil
-        end
-
-        -- Retain the floating position and apply the selected setting.
+        -- Migrate legacy layout state, then rebuild the GUI without discarding saved positions.
+        State.migrate_legacy_display_mode(player)
         init_gui(player, true)
     end
 end
@@ -424,7 +387,7 @@ local function on_player_joined_game(event)
 end
 
 script.on_init(function()
-    storage.ptplus = {}
+    State.initialize()
 
     for _, player in pairs(game.players) do
         init_gui(player)
@@ -460,7 +423,7 @@ if script.active_mods["factorio-game-time-display-tests"] then
         end
 
         local player = get_test_player(player_index)
-        settings.get_player_settings(player)[DISPLAY_MODE_SETTING] = {value = mode}
+        State.set_display_mode(player, mode)
         on_runtime_mod_setting_changed({
             player_index = player_index,
             setting = DISPLAY_MODE_SETTING
@@ -473,26 +436,40 @@ if script.active_mods["factorio-game-time-display-tests"] then
         end
 
         local player = get_test_player(player_index)
-        settings.get_player_settings(player)[DISPLAY_ENABLED_SETTING] = {value = enabled}
+        State.set_display_enabled(player, enabled)
         on_runtime_mod_setting_changed({
             player_index = player_index,
             setting = DISPLAY_ENABLED_SETTING
         })
     end
 
+    local function test_migrate_legacy_mode(player_index, mode)
+        if mode ~= "floating" and mode ~= "docked" then
+            error("Invalid legacy test display mode: " .. tostring(mode))
+        end
+
+        local player = get_test_player(player_index)
+        State.ensure_player(player)
+
+        -- Seed the old save shape, then run the real configuration-change handler.
+        storage.ptplus[player.name].mode = mode
+        on_configuration_changed()
+
+        return storage.ptplus[player.name].mode == nil
+    end
+
     remote.add_interface("game-time-display-test", {
         get_state = function(player_index)
             local player = get_test_player(player_index)
-            local player_state = get_player_state(player)
-            local player_settings = settings.get_player_settings(player)
+            State.ensure_player(player)
             local frame = player.gui.screen[GUI_FRAME_NAME]
             local label = frame and frame[GUI_LABEL_NAME]
             local button = get_docked_button(player)
-            local saved_location = player_state.loc2
+            local saved_location = State.get_saved_position(player)
 
             return {
-                display_mode = get_display_mode(player),
-                display_enabled = player_settings[DISPLAY_ENABLED_SETTING].value,
+                display_mode = State.get_display_mode(player),
+                display_enabled = State.is_display_enabled(player),
                 floating_visible = frame ~= nil and frame.valid or false,
                 floating_caption = label and label.caption or nil,
                 floating_drag_target_matches = label ~= nil and label.drag_target == frame,
@@ -513,6 +490,12 @@ if script.active_mods["factorio-game-time-display-tests"] then
 
         set_display_enabled = test_set_display_enabled,
 
+        migrate_legacy_mode = test_migrate_legacy_mode,
+
+        reinitialize_player = function(player_index)
+            init_gui(get_test_player(player_index))
+        end,
+
         toggle_shortcut = function(player_index)
             on_lua_shortcut({
                 prototype_name = SHORTCUT_NAME,
@@ -522,7 +505,7 @@ if script.active_mods["factorio-game-time-display-tests"] then
 
         move_floating = function(player_index, x, y)
             local player = get_test_player(player_index)
-            if get_display_mode(player) ~= "floating" then
+            if State.get_display_mode(player) ~= "floating" then
                 error("Cannot move the clock while it is not floating")
             end
             set_gui_location(player, x, y)
@@ -549,7 +532,7 @@ if script.active_mods["factorio-game-time-display-tests"] then
             log({
                 "",
                 "[Game Time Display performance] update_timer average per call (",
-                get_display_mode(player),
+                State.get_display_mode(player),
                 ", ",
                 iterations,
                 " calls): ",
