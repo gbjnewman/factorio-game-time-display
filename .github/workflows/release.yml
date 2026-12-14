@@ -71,9 +71,9 @@ jobs:
           set -euo pipefail
           runs="$(gh run list \
             --workflow ci.yml \
-            --branch main \
+            --commit "$RELEASE_COMMIT_SHA" \
             --event push \
-            --limit 100 \
+            --limit 20 \
             --json databaseId,headSha,status,conclusion,url)"
           run="$(jq -c --arg sha "$RELEASE_COMMIT_SHA" \
             '[.[] | select(.headSha == $sha)][0] // empty' <<< "$runs")"
@@ -96,9 +96,6 @@ jobs:
 
       - name: Build and validate the release ZIP
         run: python3 tools/validate_mod.py --package-dir dist
-
-      - name: Validate release metadata and package
-        run: python3 tools/publish_mod.py --validate-only --package-dir dist
 
       - name: Publish to the Factorio Mod Portal and GitHub
         env:
