@@ -79,6 +79,6 @@ The test scenario has its own `on_tick` handler to coordinate assertions. This d
 
 The `.modfiles` manifest is the authoritative allowlist for the published ZIP. Required patterns must match at least one file; prefixing a pattern with `?` makes it optional. The manifest includes the current Factorio root files, `LICENSE`, `thumbnail.png`, all graphics, locale `.cfg` files, optional future Factorio stage entry points and optional `runtime/**/*.lua` modules.
 
-The manifest deliberately excludes development-only content, including `tools/`, `tests/`, `docs/`, `tools/`, `.github/`, `portal/`, `release-baseline.json`, `README.md`, `AGENTS.md` and `TODO.md`.
+The manifest deliberately excludes development-only content, including `tools/`, `tests/`, `docs/`, `.github/`, `portal/`, `release-baseline.json`, `README.md`, `AGENTS.md` and `TODO.md`.
 
 `tools/validate_mod.py` resolves the manifest, confirms all required game files are selected, and builds the ZIP with one top-level directory named `<mod-name>_<version>`. It also checks metadata, referenced assets, localisation, runtime cadence and changelog structure. Before returning success, it compares the archive's exact file set against the resolved manifest, so an omitted or unexpected file fails validation.
