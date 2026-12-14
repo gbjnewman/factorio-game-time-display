@@ -10,6 +10,7 @@ settings.lua
 runtime/constants.lua
 runtime/state.lua
 runtime/gui.lua
+runtime/events.lua
 LICENSE
 thumbnail.png
 
