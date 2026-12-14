@@ -25,7 +25,7 @@ Use the repository as the source of truth. Do not assume that a previous convers
 - The clock refreshes on a 60-tick schedule. Floating-window position maintenance runs hourly. Do not introduce per-tick work for the production mod's clock.
 - The test scenario has its own `on_tick` handler. That is test-harness code, not a production clock update.
 - The remote interface `game-time-display-test` is registered only when the dedicated `factorio-game-time-display-tests` mod is active. Keep test hooks out of normal gameplay.
-- Keep development tools, tests and documentation out of the published ZIP. The current package boundary is implemented by `scripts/validate_mod.py`; Block 2 of `TODO.md` will make it explicit in `.modfiles`.
+- Keep development tools, tests and documentation out of the published ZIP. The `.modfiles` manifest is the authoritative package allowlist; `scripts/validate_mod.py` validates it and builds the ZIP.
 - Preserve the existing Factorio headless integration tests, custom package validation, release automation, Mod Portal listing workflow and release baseline. Do not replace them with generic template defaults.
 - Do not publish a Mod Portal release or change repository settings without explicit authorisation.
 

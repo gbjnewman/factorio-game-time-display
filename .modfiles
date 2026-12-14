@@ -1,0 +1,21 @@
+# Explicit allowlist for the Factorio ZIP, relative to this repository.
+# Required patterns must match at least one file. Prefix optional patterns with '?'.
+# Only files selected here are included in the published mod.
+
+info.json
+changelog.txt
+control.lua
+data.lua
+settings.lua
+constants.lua
+LICENSE
+thumbnail.png
+
+?data-updates.lua
+?data-final-fixes.lua
+?settings-updates.lua
+?settings-final-fixes.lua
+?runtime/**/*.lua
+
+locale/**/*.cfg
+graphics/**/*

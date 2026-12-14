@@ -8,7 +8,7 @@ import json
 import re
 import sys
 import zipfile
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[1]
 EXPECTED_MOD_NAME = "factorio-game-time-display"
@@ -71,10 +71,84 @@ def check_required_files() -> None:
         fail("Required mod files are missing: " + ", ".join(missing))
 
 
+def read_package_patterns() -> list[tuple[bool, str]]:
+    """Read required and optional repository-relative patterns from .modfiles."""
+    manifest_path = ROOT / ".modfiles"
+    try:
+        lines = manifest_path.read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeError) as error:
+        fail(f"Cannot read .modfiles: {error}")
+
+    patterns: list[tuple[bool, str]] = []
+    seen: set[str] = set()
+    for line_number, raw_line in enumerate(lines, 1):
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+
+        optional = line.startswith("?")
+        pattern = line[1:].strip() if optional else line
+        path = PurePosixPath(pattern)
+        if (
+            not pattern
+            or path.is_absolute()
+            or ".." in path.parts
+            or "\\" in pattern
+        ):
+            fail(f"Unsafe or empty .modfiles pattern on line {line_number}: {raw_line!r}")
+        if pattern in seen:
+            fail(f"Duplicate .modfiles pattern on line {line_number}: {pattern}")
+        seen.add(pattern)
+        patterns.append((optional, pattern))
+
+    if not patterns:
+        fail(".modfiles contains no file patterns")
+
+    return patterns
+
+
+def resolve_package_files() -> list[Path]:
+    """Resolve the .modfiles allowlist, rejecting missing required and unsafe paths."""
+    root = ROOT.resolve()
+    selected: set[Path] = set()
+
+    for optional, pattern in read_package_patterns():
+        try:
+            matches = sorted(root.glob(pattern))
+        except (OSError, ValueError) as error:
+            fail(f"Invalid .modfiles pattern {pattern!r}: {error}")
+
+        matched_files: list[Path] = []
+        for path in matches:
+            if path.is_symlink():
+                fail(f"Symbolic links are not allowed in the package: {path.relative_to(root)}")
+            if not path.is_file():
+                continue
+            try:
+                path.resolve().relative_to(root)
+            except ValueError:
+                fail(f"Package path escapes the repository: {path}")
+            matched_files.append(path)
+
+        if not matched_files and not optional:
+            fail(f".modfiles pattern matched no files: {pattern}")
+        selected.update(matched_files)
+
+    missing = [name for name in REQUIRED_FILES if root / name not in selected]
+    if missing:
+        fail("Package manifest omits required mod files: " + ", ".join(missing))
+
+    return sorted(selected, key=lambda path: path.relative_to(root).as_posix())
+
+
+def packaged_lua_files() -> list[Path]:
+    return [path for path in resolve_package_files() if path.suffix == ".lua"]
+
+
 def check_assets() -> list[str]:
-    lua_files = sorted(ROOT.glob("*.lua"))
+    lua_files = packaged_lua_files()
     if not lua_files:
-        fail("No Lua source files found")
+        fail("No packaged Lua source files found")
 
     references: set[str] = set()
     for lua_file in lua_files:
@@ -123,7 +197,7 @@ def check_localisation() -> list[str]:
     locale_keys = read_localisation_keys()
     references: set[tuple[str, str]] = set()
 
-    for lua_file in sorted(ROOT.glob("*.lua")):
+    for lua_file in packaged_lua_files():
         source = lua_file.read_text(encoding="utf-8")
         references.update(LOCALISATION_PATTERN.findall(source))
 
@@ -165,12 +239,7 @@ def package_mod(info: dict, output_dir: Path) -> Path:
     archive_path = output_dir / f"{archive_name}.zip"
     archive_root = archive_name
 
-    package_files = [
-        ROOT / name for name in REQUIRED_FILES
-    ]
-    package_files.extend(sorted((ROOT / "graphics").rglob("*")))
-    package_files.extend(sorted((ROOT / "locale").rglob("*")))
-    package_files = sorted({path for path in package_files if path.is_file()})
+    package_files = resolve_package_files()
 
     output_dir.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
@@ -181,12 +250,24 @@ def package_mod(info: dict, output_dir: Path) -> Path:
 
     with zipfile.ZipFile(archive_path, "r") as archive:
         names = archive.namelist()
-        expected_info = f"{archive_root}/info.json"
-        if expected_info not in names:
-            fail(f"Package is missing {expected_info}")
-        if any(not name.startswith(f"{archive_root}/") for name in names):
-            fail("Package contains files outside its mod directory")
+        expected_names = {
+            f"{archive_root}/{path.relative_to(ROOT).as_posix()}"
+            for path in package_files
+        }
+        actual_names = set(names)
+        if len(names) != len(actual_names):
+            fail("Package contains duplicate archive paths")
+        if actual_names != expected_names:
+            missing = sorted(expected_names - actual_names)
+            unexpected = sorted(actual_names - expected_names)
+            details = []
+            if missing:
+                details.append("missing: " + ", ".join(missing))
+            if unexpected:
+                details.append("unexpected: " + ", ".join(unexpected))
+            fail("Package contents differ from .modfiles allowlist (" + "; ".join(details) + ")")
 
+        expected_info = f"{archive_root}/info.json"
         packaged_info = json.loads(archive.read(expected_info).decode("utf-8"))
         if packaged_info != info:
             fail("Packaged info.json differs from the source info.json")

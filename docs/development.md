@@ -13,7 +13,8 @@ The headless runner downloads the pinned official Factorio 2.1.25 archive and ve
 ## Repository layout
 
 - Factorio entry points and metadata are at the repository root.
-- `graphics/` and `locale/` contain files shipped with the mod.
+- `graphics/` and `locale/` contain player-facing assets and localisation selected for the package by `.modfiles`.
+- `.modfiles` is the authoritative allowlist for files included in the published Factorio ZIP. Required patterns must match at least one file; prefix a pattern with `?` when it is optional. It includes the current root game files, graphics, locale `.cfg` files and optional future `runtime/**/*.lua` modules. Development files such as `scripts/`, `tests/`, `docs/`, `.github/` and `portal/` are excluded by omission.
 - `portal/` contains the Mod Portal listing source.
 - `scripts/` contains development-only Python utilities.
 - `tests/test_*.py` contains Python unit tests.
@@ -40,7 +41,7 @@ This checks the production mod and the test scenario. It does not prove that Fac
 python3 -m unittest discover -s tests -p 'test_*.py' -v
 ```
 
-These tests currently cover release automation and Mod Portal listing-field construction. They do not replace the in-engine runtime tests.
+These tests cover package-manifest boundaries, release automation and Mod Portal listing-field construction. They do not replace the in-engine runtime tests.
 
 ### 3. Validate and package the mod
 
@@ -48,7 +49,7 @@ These tests currently cover release automation and Mod Portal listing-field cons
 python3 scripts/validate_mod.py --package-dir dist
 ```
 
-The validator checks `info.json`, required files, Lua asset references, localisation references, the production clock's update cadence and `changelog.txt`. It then writes the ZIP to `dist/`, using the mod name and version from `info.json`.
+The validator checks `info.json`, required files, the `.modfiles` manifest, packaged Lua asset references, localisation references, the production clock's update cadence and `changelog.txt`. The manifest is used to select the package contents, and the validator compares the completed ZIP's exact file set with that selection. It then writes the ZIP to `dist/`, using the mod name and version from `info.json`.
 
 Inspect the generated archive when changing packaging, assets or files required by Factorio. The ZIP should have one top-level directory named `factorio-game-time-display_<version>`.
 

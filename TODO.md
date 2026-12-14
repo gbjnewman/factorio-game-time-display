@@ -49,24 +49,12 @@ The following reflects the repository tree and source inspected before this plan
 
 ### Block 1 — Establish project guidance and documentation
 
-**Scope**
+**Status: Complete — merged in [PR #11](https://github.com/gbjnewman/factorio-game-time-display/pull/11).**
 
-- Add a project-specific `AGENTS.md` based on the new template's instructions, with this repository's existing release, testing and save-compatibility constraints included.
-- Add `docs/architecture.md`, `docs/development.md` and `docs/release.md`.
-- Update `README.md` to explain the repository layout, local checks, headless test process and manual release workflows. Retain feature documentation, attribution and licence information.
-- Add `.editorconfig` and `.gitattributes`.
-- Extend the existing `.gitignore` without discarding any current project-specific entries.
-- Add a pull-request template and GitHub Actions Dependabot configuration if they fit the current repository settings. Do not enable GitHub Issues as part of this work.
-
-**Do not**
-
-- Move source files or change runtime behaviour.
-- Replace the existing CI or release workflows with the simpler template examples.
-
-**Acceptance**
-
-- Documentation accurately describes the current implementation and workflows.
-- No Factorio source, packaging behaviour, release logic or runtime behaviour changes in this block.
+- Added project-specific `AGENTS.md` and the architecture, development and release guides.
+- Updated the README and extended `.gitignore`.
+- Added `.editorconfig`, `.gitattributes`, a pull-request template and Dependabot configuration.
+- The documentation-only change passed the full CI workflow, including Factorio headless runtime tests.
 
 ### Block 2 — Define the published package boundary
 
