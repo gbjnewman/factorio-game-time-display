@@ -209,6 +209,23 @@ local function apply_display(player)
     update_timer(player)
 end
 
+local function calc_width(player)
+    local frame = player.gui.screen[GUI_FRAME_NAME]
+    local label = frame and frame[GUI_LABEL_NAME]
+    if not label then
+        return 0
+    end
+
+    local caption = label.caption
+    local width_char = 8
+    local width_colon = 2
+    local width_margin = 9
+    local character_count = #string.gsub(caption, ":", "")
+    local colon_count = #caption - character_count
+
+    return character_count * width_char + colon_count * width_colon + 2 * width_margin
+end
+
 local function snap_gui(player)
     local frame = player.gui.screen[GUI_FRAME_NAME]
     if not frame then
@@ -238,23 +255,6 @@ local function snap_gui(player)
     end
 
     set_gui_location(player, x, y)
-end
-
-local function calc_width(player)
-    local frame = player.gui.screen[GUI_FRAME_NAME]
-    local label = frame and frame[GUI_LABEL_NAME]
-    if not label then
-        return 0
-    end
-
-    local caption = label.caption
-    local width_char = 8
-    local width_colon = 2
-    local width_margin = 9
-    local character_count = #string.gsub(caption, ":", "")
-    local colon_count = #caption - character_count
-
-    return character_count * width_char + colon_count * width_colon + 2 * width_margin
 end
 
 local function reposition_gui(event, player)
