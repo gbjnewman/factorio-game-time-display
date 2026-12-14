@@ -21,7 +21,7 @@ from pathlib import Path
 
 MOD_PORTAL = "https://mods.factorio.com"
 MOD_NAME = "factorio-game-time-display"
-VERSION_PATTERN = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
+VERSION_PATTERN = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
 CHANGELOG_SEPARATOR = "-" * 99
 USER_AGENT = "factorio-game-time-display-release-automation/1.0"
 
@@ -158,94 +158,6 @@ def find_existing_release(
     return False
 
 
-
-def validate_portal_release_state(
-    releases: list[dict],
-    candidate_version: str,
-    expected_latest_version: str,
-    candidate_sha1: str | None = None,
-) -> None:
-    candidate = parse_version(candidate_version)
-    expected_latest = parse_version(expected_latest_version)
-    if candidate <= expected_latest:
-        fail(
-            f"Candidate version {candidate_version} must be newer than the "
-            f"recorded release baseline {expected_latest_version}"
-        )
-
-    published_versions = [
-        parse_version(str(release["version"]))
-        for release in releases
-        if isinstance(release, dict) and release.get("version")
-    ]
-    if not published_versions:
-        fail("Mod Portal returned no published versions; refusing to prepare a release")
-
-    portal_latest = max(published_versions)
-    candidate_exists = any(
-        release.get("version") == candidate_version
-        for release in releases
-        if isinstance(release, dict)
-    )
-
-    if candidate_exists:
-        if candidate_sha1 and portal_latest == candidate and find_existing_release(
-            releases,
-            candidate_version,
-            candidate_sha1,
-        ):
-            print(
-                f"PASS: Mod Portal already contains version {candidate_version} "
-                "with the exact candidate ZIP; publication can safely resume"
-            )
-            return
-        fail(
-            f"Mod Portal already contains version {candidate_version}, but it "
-            "cannot be verified as this exact release package"
-        )
-
-    if portal_latest != expected_latest:
-        fail(
-            "GitHub's previous release baseline and the Mod Portal are out of sync: "
-            f"GitHub expects {expected_latest_version}, but the portal's latest is "
-            f"{'.'.join(map(str, portal_latest))}. Reconcile the release history first."
-        )
-
-    if candidate <= portal_latest:
-        fail(
-            f"Candidate version {candidate_version} is not newer than the "
-            f"Mod Portal's latest release {expected_latest_version}"
-        )
-
-
-def check_portal_release_state(
-    candidate_version: str,
-    expected_latest_version: str,
-    package_dir: Path,
-) -> None:
-    packages = sorted(package_dir.glob(f"{MOD_NAME}_*.zip"))
-    if len(packages) != 1:
-        fail(
-            f"Expected exactly one {MOD_NAME} release ZIP in {package_dir}, "
-            f"found {len(packages)}"
-        )
-
-    info, sha1 = validate_package(packages[0])
-    if info["version"] != candidate_version:
-        fail(
-            f"Release package version {info['version']} does not match "
-            f"candidate version {candidate_version}"
-        )
-
-    validate_portal_release_state(
-        fetch_portal_releases(),
-        candidate_version,
-        expected_latest_version,
-        candidate_sha1=sha1,
-    )
-    print(
-        "PASS: candidate version and ZIP checksum match the Mod Portal release state"
-    )
 
 def validate_package(package_path: Path) -> tuple[dict, str]:
     if not package_path.is_file():
@@ -536,33 +448,6 @@ def read_changelog_from_package(package_path: Path, version: str) -> str:
 
 
 
-def check_portal_credentials() -> None:
-    api_key = os.environ.get("FACTORIO_MOD_PORTAL_UPLOAD_API_KEY", "").strip()
-    if not api_key:
-        fail(
-            "Missing GitHub Actions secret FACTORIO_MOD_PORTAL_UPLOAD_API_KEY "
-            "(requires the ModPortal: Upload Mods permission)"
-        )
-
-    response = post_multipart_json(
-        f"{MOD_PORTAL}/api/v2/mods/releases/init_upload",
-        {"mod": MOD_NAME},
-        api_key=api_key,
-    )
-    upload_url = response.get("upload_url")
-    if not isinstance(upload_url, str) or not upload_url.startswith("https://"):
-        error = response.get("error", "Unknown")
-        message = response.get("message", "No details were returned")
-        fail(
-            "Mod Portal rejected the upload credential or mod target: "
-            f"{error}: {message}"
-        )
-
-    # init_upload only creates a temporary upload session. No ZIP is uploaded
-    # and no release is published during this credential check.
-    print("PASS: Mod Portal accepted the API key for this existing mod")
-
-
 def publish(package_path: Path) -> None:
     api_key = os.environ.get("FACTORIO_MOD_PORTAL_UPLOAD_API_KEY", "").strip()
     if not api_key:
@@ -605,44 +490,16 @@ def main() -> int:
         "--package-dir",
         type=Path,
         default=Path("dist"),
-        help="directory containing the validated release ZIP",
+        help="directory containing the release ZIP",
     )
     parser.add_argument(
         "--validate-only",
         action="store_true",
-        help="validate the release ZIP and changelog without contacting either publishing service",
-    )
-    parser.add_argument(
-        "--check-credentials",
-        action="store_true",
-        help="verify the Mod Portal upload key without uploading a release",
-    )
-    parser.add_argument(
-        "--check-release-state",
-        action="store_true",
-        help="verify the candidate version against the latest Mod Portal release",
-    )
-    parser.add_argument("--version", help="candidate version for --check-release-state")
-    parser.add_argument(
-        "--expected-latest-version",
-        help="latest version recorded by the previous GitHub release tag",
+        help="validate the release ZIP and changelog without publishing",
     )
     args = parser.parse_args()
 
     try:
-        if args.check_credentials:
-            check_portal_credentials()
-        if args.check_release_state:
-            if not args.version or not args.expected_latest_version:
-                fail("--check-release-state requires --version and --expected-latest-version")
-            check_portal_release_state(
-                args.version,
-                args.expected_latest_version,
-                args.package_dir.resolve(),
-            )
-        if args.check_credentials or args.check_release_state:
-            return 0
-
         package_dir = args.package_dir.resolve()
         packages = sorted(package_dir.glob(f"{MOD_NAME}_*.zip"))
         if len(packages) != 1:

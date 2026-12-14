@@ -1,0 +1,117 @@
+name: Release
+run-name: Release v${{ inputs.version }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version already committed in info.json and changelog.txt
+        type: string
+        required: true
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: game-time-display-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Validate and publish
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_COMMIT_SHA: ${{ github.sha }}
+      REQUESTED_VERSION: ${{ inputs.version }}
+    steps:
+      - name: Check out the selected main commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Verify release version and changelog
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$RELEASE_COMMIT_SHA"
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          from pathlib import Path
+
+          requested = os.environ["REQUESTED_VERSION"].strip()
+          if not re.fullmatch(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)", requested):
+              raise SystemExit(f"Invalid release version: {requested!r}")
+
+          info = json.loads(Path("info.json").read_text(encoding="utf-8"))
+          if info.get("name") != "factorio-game-time-display":
+              raise SystemExit("info.json contains an unexpected mod name")
+          if info.get("version") != requested:
+              raise SystemExit(
+                  f"Requested version {requested} does not match info.json "
+                  f"({info.get('version')!r})"
+              )
+
+          changelog = Path("changelog.txt").read_text(encoding="utf-8")
+          first_version = re.search(r"(?m)^Version: (\d+\.\d+\.\d+)$", changelog)
+          if not first_version or first_version.group(1) != requested:
+              raise SystemExit(
+                  f"The newest changelog section must match version {requested}"
+              )
+
+          print(f"PASS: info.json and changelog.txt both describe {requested}")
+          PY
+
+      - name: Require successful CI for this exact main commit
+        run: |
+          set -euo pipefail
+          runs="$(gh run list \
+            --workflow ci.yml \
+            --branch main \
+            --commit "$RELEASE_COMMIT_SHA" \
+            --event push \
+            --limit 20 \
+            --json databaseId,headSha,status,conclusion,url)"
+          run="$(jq -c --arg sha "$RELEASE_COMMIT_SHA" \
+            '[.[] | select(.headSha == $sha)][0] // empty' <<< "$runs")"
+
+          if [[ -z "$run" ]]; then
+            echo "::error::No push-triggered CI run was found for $RELEASE_COMMIT_SHA."
+            exit 1
+          fi
+
+          status="$(jq -r '.status' <<< "$run")"
+          conclusion="$(jq -r '.conclusion // empty' <<< "$run")"
+          url="$(jq -r '.url' <<< "$run")"
+          if [[ "$status" != "completed" || "$conclusion" != "success" ]]; then
+            echo "::error::CI has not passed for this exact commit ($status / ${conclusion:-pending}): $url"
+            exit 1
+          fi
+
+          echo "PASS: CI succeeded for $RELEASE_COMMIT_SHA."
+          echo "CI run: $url" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Build and validate the release ZIP
+        run: python3 tools/validate_mod.py --package-dir dist
+
+      - name: Publish to the Factorio Mod Portal and GitHub
+        env:
+          FACTORIO_MOD_PORTAL_UPLOAD_API_KEY: ${{ secrets.FACTORIO_MOD_PORTAL_UPLOAD_API_KEY }}
+        run: python3 tools/publish_mod.py --package-dir dist
+
+      - name: Summarise publication
+        run: |
+          {
+            echo "## Release published"
+            echo
+            echo "Version: **$REQUESTED_VERSION**"
+            echo
+            echo "Source commit: `$RELEASE_COMMIT_SHA`"
+            echo
+            echo "- [Factorio Mod Portal](https://mods.factorio.com/mod/factorio-game-time-display)"
+            echo "- [GitHub Releases](https://github.com/gbjnewman/factorio-game-time-display/releases)"
+          } >> "$GITHUB_STEP_SUMMARY"

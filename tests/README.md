@@ -13,7 +13,7 @@ python3 -m unittest discover -s tests -p 'test_*.py' -v
 These tests are fast and do not start Factorio. They cover:
 
 - The `.modfiles` package allowlist and exact ZIP contents.
-- Release version selection, changelog generation and release-package validation.
+- Manual release version/changelog validation, package validation and publication safeguards.
 - Mod Portal listing-field construction and input validation.
 - The production clock's scheduled update cadence.
 
@@ -46,4 +46,4 @@ The runner deletes and recreates its dedicated work directory before execution. 
 
 ## CI
 
-The `CI` workflow additionally validates workflow YAML and embedded shell syntax, checks every Lua file with Lua 5.2, validates metadata/assets/localisation, builds the package, and uploads the runtime log and validated ZIP as artifacts. The release-publisher validation is enabled only for manually dispatched CI runs from `main` or a `release/*` branch; CI itself does not publish a release.
+The `CI` workflow additionally validates workflow YAML and embedded shell syntax, checks every Lua file with Lua 5.2, validates metadata/assets/localisation, builds the package, validates the release ZIP, and uploads the runtime log and ZIP as artifacts. CI itself never publishes a release. The separate **Release** workflow is manually dispatched with the version already present in `info.json` and the newest `changelog.txt` section.

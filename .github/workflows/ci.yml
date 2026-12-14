@@ -65,14 +65,13 @@ jobs:
           find . -type f -name '*.lua' -not -path './.git/*' -print0 \
             | xargs -0 -r -n 1 luac5.2 -p
 
-      - name: Run release automation unit tests
+      - name: Run Python unit tests
         run: python3 -m unittest discover -s tests -p 'test_*.py' -v
 
       - name: Validate metadata, assets, localisation and build package
         run: python3 tools/validate_mod.py --package-dir dist
 
       - name: Validate release publisher package
-        if: github.event_name == 'workflow_dispatch' && (startsWith(github.ref, 'refs/heads/release/') || github.ref == 'refs/heads/main')
         run: python3 tools/publish_mod.py --validate-only --package-dir dist
 
       - name: Run Factorio headless runtime tests
