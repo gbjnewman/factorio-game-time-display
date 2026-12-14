@@ -272,6 +272,7 @@ function calc_width(player)
 end
 
 local function reposition_gui(event, player)
+    State.ensure_player(player)
     local saved_location = State.get_previous_position(player)
     if State.get_display_mode(player) ~= "floating" or not saved_location then
         return
@@ -342,10 +343,11 @@ end
 local function on_gui_location_changed(event)
     if event.element.name == GUI_FRAME_NAME then
         local player = game.players[event.player_index]
-        local has_player_state = player and State.has_player(player)
-
-        if has_player_state and State.get_display_mode(player) == "floating" then
-            snap_gui(player)
+        if player then
+            State.ensure_player(player)
+            if State.get_display_mode(player) == "floating" then
+                snap_gui(player)
+            end
         end
     end
 end
