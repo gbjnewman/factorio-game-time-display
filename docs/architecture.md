@@ -66,7 +66,7 @@ The production runtime registers handlers for:
 - `on_gui_location_changed` — keep the floating clock within the screen bounds.
 - `on_player_display_resolution_changed` — scale the saved floating position to the new resolution.
 - `on_player_created` and `on_player_joined_game` — initialise or rebuild the player's UI.
-- `on_runtime_mod_setting_changed` — apply display visibility/layout and configured position changes.
+- `on_runtime_mod_setting_changed` — handle this mod's `runtime-per-user` settings only; ignore global, unrelated and playerless events before accessing `game.players`, then apply display visibility/layout or configured position changes.
 - `on_configuration_changed` — migrate the legacy layout field and rebuild UI.
 
 The registrations live in `runtime/events.lua`. Two scheduled callbacks handle recurring work: the clock refresh uses `script.on_nth_tick(60, ...)`; floating-window maintenance uses `script.on_nth_tick(60 * 60 * 60, ...)`. `control.lua` remains the Factorio-loaded composition entry point and calls `Events.register()`. The cadence validator reads `runtime/events.lua`, the module that owns these registrations.
