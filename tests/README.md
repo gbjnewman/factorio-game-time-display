@@ -28,7 +28,7 @@ python3 tools/run_factorio_runtime_tests.py
 
 The runner installs the validated ZIP into an isolated temporary Factorio installation, adds the separate test mod from `tests/factorio-game-time-display-tests/`, and runs its `runtime-tests` scenario in the official Factorio headless engine.
 
-The runner downloads the pinned Factorio 2.1.25 Linux headless build on each clean work directory and verifies its SHA-256 checksum before execution. A network connection is therefore required when the archive is not already available in the runner's work directory. The scenario runs for 300 ticks and exercises the actual game runtime, including:
+The runner recreates its dedicated work directory and downloads the pinned Factorio 2.1.25 Linux headless build on each execution, then verifies its SHA-256 checksum before running it. A network connection is required. The scenario runs for 300 ticks and exercises the actual game runtime, including:
 
 - New-player initialisation and returning-player reinitialisation.
 - Floating and docked clock creation and switching.
