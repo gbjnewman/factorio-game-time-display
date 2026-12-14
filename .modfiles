@@ -20,6 +20,7 @@ thumbnail.png
 ?settings-updates.lua
 ?settings-final-fixes.lua
 ?runtime/**/*.lua
+?migrations/**/*.lua
 
 locale/**/*.cfg
 graphics/**/*
