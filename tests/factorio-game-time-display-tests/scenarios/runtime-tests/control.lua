@@ -42,8 +42,39 @@ local function run_initial_tests()
     assert_true(script.active_mods[MOD_NAME] ~= nil, "Game Time Display is loaded")
     assert_true(remote.interfaces[TEST_INTERFACE] ~= nil, "test-only interface is registered")
 
+    -- Global settings, unrelated settings and per-user changes without an
+    -- associated player must be ignored without indexing game.players[nil].
+    remote.call(
+        TEST_INTERFACE,
+        "simulate_runtime_setting_changed",
+        "some-other-mod-global-setting",
+        "runtime-global"
+    )
+    remote.call(
+        TEST_INTERFACE,
+        "simulate_runtime_setting_changed",
+        "game-time-display-mode",
+        "runtime-global"
+    )
+    remote.call(
+        TEST_INTERFACE,
+        "simulate_runtime_setting_changed",
+        "game-time-display-mode",
+        "runtime-per-user"
+    )
+    remote.call(
+        TEST_INTERFACE,
+        "simulate_runtime_setting_changed",
+        "some-other-mod-player-setting",
+        "runtime-per-user",
+        player.index
+    )
+
     local state = get_state(player)
-    assert_equal(state.display_mode, "floating", "default display mode is floating")
+    assert_equal(state.display_mode, "floating", "ignored setting events leave the display mode unchanged")
+    assert_equal(state.floating_visible, true, "ignored setting events leave the floating clock visible")
+    assert_equal(state.docked_visible, false, "ignored setting events do not create the docked clock")
+    assert_equal(state.display_enabled, true, "ignored setting events leave display visibility unchanged")
     assert_equal(state.display_enabled, true, "display is enabled by default")
     assert_equal(state.floating_visible, true, "floating clock is created")
     assert_equal(state.floating_caption, "00:00", "floating clock starts at zero")
