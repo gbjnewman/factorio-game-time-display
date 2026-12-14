@@ -1,2 +1,24 @@
+# Existing deployment helper exclusion
 deploy.sh
-dist/
+
+# Build output
+/dist/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+
+# Local editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Temporary files
+*.tmp
+*.log
+.DS_Store
+Thumbs.db
