@@ -225,7 +225,8 @@ if script.active_mods["factorio-game-time-display-tests"] then
 
         reset_position = function(player_index)
             local player = get_test_player(player_index)
-            local label = player.gui.screen[GUI_LABEL_NAME]
+            local frame = player.gui.screen[GUI_FRAME_NAME]
+            local label = frame and frame[GUI_LABEL_NAME]
             if not label then
                 error("Cannot reset position without a floating clock label")
             end
