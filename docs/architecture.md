@@ -77,7 +77,7 @@ The production entry point requires `runtime/test_interface.lua` and registers t
 
 The test mod is under `tests/factorio-game-time-display-tests/`. Its `runtime-tests` scenario drives the test interface to check initialisation, returning-player reinitialisation, floating/docked switching, position persistence, right-click reset, resolution-change repositioning, legacy layout migration during a configuration change, shortcut behaviour, hiding/showing, the 60-tick clock update and update-timer profiling.
 
-The test scenario has its own `on_tick` handler to coordinate assertions. This does not change the production mod's scheduled update model.
+The test scenario has its own `on_tick` handler to coordinate assertions. This does not change the production mod's scheduled update model. The Python unit tests and headless scenario have separate purposes; see [the test guide](../tests/README.md) for their commands and boundaries.
 
 ## Published package
 
