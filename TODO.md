@@ -107,7 +107,7 @@ The following reflects the repository tree and source inspected before this plan
 
 ### Block 4 — Introduce the runtime module foundation
 
-**Status: In progress — implementation and CI verification pending.**
+**Status: Implementation complete — CI verification pending.**
 
 **Scope**
 
