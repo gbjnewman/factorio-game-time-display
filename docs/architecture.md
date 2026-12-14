@@ -24,7 +24,7 @@ This mod does not currently need separate settings-update, data-update, data-fin
 - `data.lua` registers the `game-time-display-toggle` shortcut, using the 24px and 56px icons under `graphics/shortcut/`.
 - `locale/en/default.cfg` contains setting names and descriptions, shortcut text, and floating/docked tooltips.
 - `portal/` contains the Mod Portal description, FAQ and metadata used by the listing-information workflow.
-- `scripts/` contains development-only Python utilities for validation/package creation, headless runtime tests, release preparation/publication and Mod Portal listing updates.
+- `tools/` contains development-only Python utilities for validation/package creation, headless runtime tests, release preparation/publication and Mod Portal listing updates, plus the Windows development-link setup script.
 - `tests/` contains Python unit tests and a separate Factorio test mod with a runtime scenario.
 - `.github/workflows/` contains CI, the manual release workflow and the separate manual Mod Portal listing workflow.
 
@@ -79,6 +79,6 @@ The test scenario has its own `on_tick` handler to coordinate assertions. This d
 
 The `.modfiles` manifest is the authoritative allowlist for the published ZIP. Required patterns must match at least one file; prefixing a pattern with `?` makes it optional. The manifest includes the current Factorio root files, `LICENSE`, `thumbnail.png`, all graphics, locale `.cfg` files, optional future Factorio stage entry points and optional `runtime/**/*.lua` modules.
 
-The manifest deliberately excludes development-only content, including `scripts/`, `tests/`, `docs/`, `tools/`, `.github/`, `portal/`, `release-baseline.json`, `README.md`, `AGENTS.md` and `TODO.md`.
+The manifest deliberately excludes development-only content, including `tools/`, `tests/`, `docs/`, `tools/`, `.github/`, `portal/`, `release-baseline.json`, `README.md`, `AGENTS.md` and `TODO.md`.
 
-`scripts/validate_mod.py` resolves the manifest, confirms all required game files are selected, and builds the ZIP with one top-level directory named `<mod-name>_<version>`. It also checks metadata, referenced assets, localisation, runtime cadence and changelog structure. Before returning success, it compares the archive's exact file set against the resolved manifest, so an omitted or unexpected file fails validation.
+`tools/validate_mod.py` resolves the manifest, confirms all required game files are selected, and builds the ZIP with one top-level directory named `<mod-name>_<version>`. It also checks metadata, referenced assets, localisation, runtime cadence and changelog structure. Before returning success, it compares the archive's exact file set against the resolved manifest, so an omitted or unexpected file fails validation.
