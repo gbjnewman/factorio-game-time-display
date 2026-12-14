@@ -36,7 +36,7 @@ RELEASE_PATHS = (
     "control.lua",
     "data.lua",
     "settings.lua",
-    "runtime/constants.lua",
+    "runtime/",
     "info.json",
     "graphics/",
     "locale/",

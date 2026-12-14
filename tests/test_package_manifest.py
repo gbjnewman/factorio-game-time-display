@@ -40,6 +40,7 @@ def create_fixture(root: Path, include_runtime: bool = True) -> dict:
         "data.lua": "-- data stage\n",
         "settings.lua": "-- settings stage\n",
         "runtime/constants.lua": "return {}\n",
+        "runtime/state.lua": "return {}\n",
         "LICENSE": "MIT\n",
         "locale/en/default.cfg": "[mod-setting-name]\nexample=Example\n",
         "graphics/shortcut/clock-24.png": "clock 24",
@@ -74,6 +75,7 @@ def create_fixture(root: Path, include_runtime: bool = True) -> dict:
         "data.lua\n"
         "settings.lua\n"
         "runtime/constants.lua\n"
+        "runtime/state.lua\n"
         "LICENSE\n"
         "thumbnail.png\n"
         "?runtime/**/*.lua\n"
@@ -104,6 +106,7 @@ class PackageManifestTests(unittest.TestCase):
                     "data.lua",
                     "settings.lua",
                     "runtime/constants.lua",
+                    "runtime/state.lua",
                     "LICENSE",
                     "thumbnail.png",
                     "runtime/example.lua",
@@ -129,7 +132,7 @@ class PackageManifestTests(unittest.TestCase):
                 for path in selected
                 if path.is_relative_to(root / "runtime")
             }
-            self.assertEqual(runtime_files, {"runtime/constants.lua"})
+            self.assertEqual(runtime_files, {"runtime/constants.lua", "runtime/state.lua"})
 
     def test_required_pattern_must_match_a_file(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

@@ -88,6 +88,11 @@ local function run_initial_tests()
     assert_equal(state.saved_x, default_x, "position reset restores configured x position")
     assert_equal(state.saved_y, default_y, "position reset restores configured y position")
 
+    remote.call(TEST_INTERFACE, "reinitialize_player", player.index)
+    state = get_state(player)
+    assert_equal(state.floating_x, default_x, "returning player restores saved floating x position")
+    assert_equal(state.floating_y, default_y, "returning player restores saved floating y position")
+
     remote.call(TEST_INTERFACE, "toggle_shortcut", player.index)
     state = get_state(player)
     assert_equal(state.display_mode, "docked", "shortcut handler switches floating to docked")
@@ -125,7 +130,21 @@ local function run_initial_tests()
     assert_equal(state.floating_visible, true, "show setting restores the floating clock")
 
     remote.call(TEST_INTERFACE, "profile_update_timer", player.index, 1000)
-    set_mode(player, "docked")
+
+    local legacy_mode_cleared = remote.call(
+        TEST_INTERFACE,
+        "migrate_legacy_mode",
+        player.index,
+        "docked"
+    )
+    assert_true(legacy_mode_cleared, "configuration change clears the migrated legacy mode field")
+
+    state = get_state(player)
+    assert_equal(state.display_mode, "docked", "configuration change migrates the legacy docked layout")
+    assert_equal(state.docked_visible, true, "configuration change rebuilds the docked clock")
+    assert_equal(state.saved_x, default_x, "configuration change preserves the saved floating x position")
+    assert_equal(state.saved_y, default_y, "configuration change preserves the saved floating y position")
+
     remote.call(TEST_INTERFACE, "profile_update_timer", player.index, 1000)
 
     log("[GTD-TEST] Initial runtime checks complete; waiting for the 60-tick update.")

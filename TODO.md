@@ -107,7 +107,7 @@ The following reflects the repository tree and source inspected before this plan
 
 ### Block 4 — Introduce the runtime module foundation
 
-**Status: Implementation complete — CI verification pending.**
+**Status: Complete — merged in [PR #14](https://github.com/gbjnewman/factorio-game-time-display/pull/14); full CI passed, including Factorio headless runtime tests.**
 
 **Scope**
 
@@ -123,6 +123,8 @@ The following reflects the repository tree and source inspected before this plan
 - The packaged ZIP contains the new runtime module and no obsolete root `constants.lua`.
 
 ### Block 5 — Extract persistent player state and setting access
+
+**Status: Implementation complete — CI verification pending.**
 
 **Scope**
 

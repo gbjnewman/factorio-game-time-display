@@ -24,6 +24,7 @@ REQUIRED_FILES = (
     "info.json",
     "control.lua",
     "runtime/constants.lua",
+    "runtime/state.lua",
     "data.lua",
     "settings.lua",
     "LICENSE",
