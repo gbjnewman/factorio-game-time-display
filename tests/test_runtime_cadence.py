@@ -40,9 +40,9 @@ class RuntimeCadenceTests(unittest.TestCase):
             root = Path(temporary)
             self.write_sources(
                 root,
-                "script.on_nth_tick(60, on_nth_tick_60)\\n"
-                "script.on_nth_tick(60 * 60 * 60, on_nth_tick_hour)\\n",
-                control_source="script.on_event(defines.events.on_tick, on_tick)\\n",
+                "script.on_nth_tick(60, on_nth_tick_60)\n"
+                "script.on_nth_tick(60 * 60 * 60, on_nth_tick_hour)\n",
+                control_source="script.on_event(defines.events.on_tick, on_tick)\n",
             )
 
             with patch.object(validate_mod, "ROOT", root):
