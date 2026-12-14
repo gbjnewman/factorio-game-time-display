@@ -67,7 +67,8 @@ local function test_set_display_mode(player_index, mode)
     State.set_display_mode(player, mode)
     Events.on_runtime_mod_setting_changed({
         player_index = player_index,
-        setting = DISPLAY_MODE_SETTING
+        setting = DISPLAY_MODE_SETTING,
+        setting_type = "runtime-per-user"
     })
 end
 
@@ -80,7 +81,16 @@ local function test_set_display_enabled(player_index, enabled)
     State.set_display_enabled(player, enabled)
     Events.on_runtime_mod_setting_changed({
         player_index = player_index,
-        setting = DISPLAY_ENABLED_SETTING
+        setting = DISPLAY_ENABLED_SETTING,
+        setting_type = "runtime-per-user"
+    })
+end
+
+local function test_runtime_setting_changed(setting, setting_type, player_index)
+    Events.on_runtime_mod_setting_changed({
+        setting = setting,
+        setting_type = setting_type,
+        player_index = player_index
     })
 end
 
@@ -128,6 +138,8 @@ function TestInterface.register()
         set_display_mode = test_set_display_mode,
 
         set_display_enabled = test_set_display_enabled,
+
+        simulate_runtime_setting_changed = test_runtime_setting_changed,
 
         migrate_legacy_mode = test_migrate_legacy_mode,
 

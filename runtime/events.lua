@@ -72,15 +72,35 @@ function Events.on_player_display_resolution_changed(event)
 end
 
 function Events.on_runtime_mod_setting_changed(event)
-    local player = game.players[event.player_index]
+    -- This mod only owns per-player runtime settings. Global changes and
+    -- unrelated settings must not be treated as player-specific updates.
+    if event.setting_type ~= "runtime-per-user" then
+        return
+    end
+
+    local setting = event.setting
+    if setting ~= DISPLAY_ENABLED_SETTING
+        and setting ~= DISPLAY_MODE_SETTING
+        and setting ~= DISPLAY_X_SETTING
+        and setting ~= DISPLAY_Y_SETTING then
+        return
+    end
+
+    -- player_index is optional (for example, when a setting is changed by
+    -- script or console), even for runtime-per-user setting events.
+    local player_index = event.player_index
+    if not player_index then
+        return
+    end
+
+    local player = game.players[player_index]
     if not player then
         return
     end
 
-    if event.setting == DISPLAY_ENABLED_SETTING
-        or event.setting == DISPLAY_MODE_SETTING then
+    if setting == DISPLAY_ENABLED_SETTING or setting == DISPLAY_MODE_SETTING then
         GUI.apply(player)
-    elseif event.setting == DISPLAY_X_SETTING or event.setting == DISPLAY_Y_SETTING then
+    elseif setting == DISPLAY_X_SETTING or setting == DISPLAY_Y_SETTING then
         if State.get_display_mode(player) == "floating" and State.is_display_enabled(player) then
             GUI.reset_position(player)
         end

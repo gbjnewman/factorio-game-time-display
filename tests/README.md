@@ -32,7 +32,7 @@ The runner recreates its dedicated work directory and downloads the pinned Facto
 
 - New-player initialisation and returning-player reinitialisation.
 - Floating and docked clock creation and switching.
-- Display settings and shortcut state.
+- Display settings, shortcut state and safe handling of global, unrelated and playerless runtime-setting events.
 - Position persistence, right-click reset and resolution-change repositioning.
 - Legacy display-mode migration during configuration change.
 - Hide/show behaviour and the 60-tick clock refresh.
