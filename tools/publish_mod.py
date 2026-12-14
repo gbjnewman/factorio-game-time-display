@@ -21,7 +21,7 @@ from pathlib import Path
 
 MOD_PORTAL = "https://mods.factorio.com"
 MOD_NAME = "factorio-game-time-display"
-VERSION_PATTERN = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
+VERSION_PATTERN = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
 CHANGELOG_SEPARATOR = "-" * 99
 USER_AGENT = "factorio-game-time-display-release-automation/1.0"
 
