@@ -1,0 +1,82 @@
+# Architecture
+
+## Factorio load stages
+
+Factorio loads recognised entry-point files from the mod root. Keep those files in place; nested directories are for modules loaded explicitly by the root entry points.
+
+| Stage | Entry point in this mod | Responsibility |
+|---|---|---|
+| Metadata | `info.json` | Mod identity, version, Factorio compatibility and dependencies |
+| Settings | `settings.lua` | Declare the per-player runtime settings |
+| Prototype/data | `data.lua` | Register the shortcut prototype and its icons |
+| Runtime | `control.lua` | Create the clock UI, manage player state and register runtime events |
+
+This mod does not currently need separate settings-update, data-update, data-final-fixes, prototype, compatibility or migration directories.
+
+## Current source layout
+
+- `control.lua` contains the runtime implementation and event registrations. It loads the local constants from `constants.lua` and Factorio's `mod-gui` module.
+- `constants.lua` defines the GUI element names, shortcut name, setting names, legacy GUI names and screen-edge snap margin. These are currently globals used by `control.lua`.
+- `settings.lua` declares four `runtime-per-user` settings:
+  - `game-time-display-mode`: `floating` or `docked`.
+  - `game-time-display-enabled`: show or hide the clock independently of its selected layout.
+  - `game-time-display-x` and `game-time-display-y`: initial and reset position for the floating clock.
+- `data.lua` registers the `game-time-display-toggle` shortcut, using the 24px and 56px icons under `graphics/shortcut/`.
+- `locale/en/default.cfg` contains setting names and descriptions, shortcut text, and floating/docked tooltips.
+- `portal/` contains the Mod Portal description, FAQ and metadata used by the listing-information workflow.
+- `scripts/` contains development-only Python utilities for validation/package creation, headless runtime tests, release preparation/publication and Mod Portal listing updates.
+- `tests/` contains Python unit tests and a separate Factorio test mod with a runtime scenario.
+- `.github/workflows/` contains CI, the manual release workflow and the separate manual Mod Portal listing workflow.
+
+## Runtime behaviour
+
+The clock displays elapsed game time derived from `game.tick`, converting ticks at 60 ticks per second. It displays minutes and seconds until the elapsed time reaches an hour, then includes hours.
+
+The player selects one of two layouts:
+
+- **Floating:** a frame is created under `player.gui.screen`. Its label is the drag target. The player can drag it and right-click the label to reset its position to the configured X/Y settings. The position is constrained to the screen edges.
+- **Docked:** a text button is created in Factorio's shared top-left mod GUI button flow using `mod-gui`. It displays the current elapsed time. The floating frame is removed.
+
+The shortcut-bar button and the Display mode setting both switch between layouts. The shortcut's toggled state reflects the selected layout; shortcut availability is controlled separately by the player. The Show game time display setting hides or restores the clock without changing the selected layout.
+
+The clock caption refreshes every 60 game ticks. Floating-window edge maintenance runs once per in-game hour. The production mod does not register an every-tick clock handler.
+
+## Persistent player state and compatibility
+
+Runtime state is stored in Factorio 2.x's `storage` table under `storage.ptplus`, keyed by player name.
+
+The per-player state currently stores `loc1` and `loc2`, which retain recent floating-window positions. Keeping the previous location allows the resolution-change handler to scale the position from the old display resolution to the new one and provides a fallback for Factorio's GUI location buffering.
+
+The current display layout is stored in the `game-time-display-mode` runtime-per-user setting. Older releases stored it in `player_state.mode`; `on_configuration_changed` migrates a valid legacy value into the setting and clears the old field. It then rebuilds the player's GUI while retaining the saved floating position.
+
+`on_init` initializes the state table for a new save and creates the UI for players already present. Player-created and player-joined events also initialise the player's UI.
+
+Do not rename the `storage.ptplus` namespace, player-state keys, setting names, GUI element names or shortcut name casually. Existing saves and Factorio's GUI/prototype references depend on these identifiers. Any change requires an explicit compatibility plan and tests.
+
+## Event and update model
+
+The production runtime registers handlers for:
+
+- `on_lua_shortcut` — switch the selected layout.
+- `on_gui_click` — handle the floating clock's right-click position reset.
+- `on_gui_location_changed` — keep the floating clock within the screen bounds.
+- `on_player_display_resolution_changed` — scale the saved floating position to the new resolution.
+- `on_player_created` and `on_player_joined_game` — initialise or rebuild the player's UI.
+- `on_runtime_mod_setting_changed` — apply display visibility/layout and configured position changes.
+- `on_configuration_changed` — migrate the legacy layout field and rebuild UI.
+
+Two scheduled callbacks handle recurring work: the clock refresh is registered with `script.on_nth_tick(60, ...)`; floating-window maintenance is registered with `script.on_nth_tick(60 * 60 * 60, ...)`.
+
+## Headless test integration
+
+The production mod registers the remote interface `game-time-display-test` only when `factorio-game-time-display-tests` is present in `script.active_mods`. Normal gameplay therefore has no test interface or profiler calls.
+
+The test mod is under `tests/factorio-game-time-display-tests/`. Its `runtime-tests` scenario drives the test interface to check initialisation, floating/docked switching, position persistence and reset, shortcut behaviour, hiding/showing, the 60-tick clock update and update-timer profiling.
+
+The test scenario has its own `on_tick` handler to coordinate assertions. This does not change the production mod's scheduled update model.
+
+## Published package
+
+The current package builder is `scripts/validate_mod.py`. It validates metadata, required files, referenced assets, localisation, runtime cadence and changelog structure, then creates a ZIP with one top-level directory named `<mod-name>_<version>`.
+
+The package includes the required Factorio files plus the contents of `graphics/` and `locale/`. Development scripts, tests, documentation, GitHub workflows and Mod Portal source files are not included. The explicit `.modfiles` allowlist is planned for Block 2 in `TODO.md`; until then, the Python package builder is the source of truth for the package boundary.
