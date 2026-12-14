@@ -124,7 +124,7 @@ The following reflects the repository tree and source inspected before this plan
 
 ### Block 5 — Extract persistent player state and setting access
 
-**Status: Implementation complete — CI verification pending.**
+**Status: Complete — merged in [PR #15](https://github.com/gbjnewman/factorio-game-time-display/pull/15); full CI passed, including Factorio headless runtime tests.**
 
 **Scope**
 
@@ -142,6 +142,8 @@ The following reflects the repository tree and source inspected before this plan
 - No storage migration is introduced unless the data shape genuinely needs to change.
 
 ### Block 6 — Extract clock and GUI responsibilities
+
+**Status: Implementation complete — CI verification pending.**
 
 **Scope**
 
