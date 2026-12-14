@@ -25,6 +25,7 @@ REQUIRED_FILES = (
     "control.lua",
     "runtime/constants.lua",
     "runtime/state.lua",
+    "runtime/gui.lua",
     "data.lua",
     "settings.lua",
     "LICENSE",
