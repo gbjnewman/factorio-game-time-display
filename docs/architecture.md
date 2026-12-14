@@ -17,6 +17,7 @@ This mod does not currently need separate settings-update, data-update, data-fin
 
 - `control.lua` contains the runtime implementation and event registrations. It loads the local constants table from `runtime/constants.lua` and Factorio's `mod-gui` module.
 - `runtime/constants.lua` returns a table containing the GUI element names, shortcut name, setting names, legacy GUI names and screen-edge snap margin. `control.lua` consumes these values through local bindings; the module introduces no globals.
+- `runtime/state.lua` owns the `storage.ptplus` player-state table, display-setting reads/writes, saved floating positions and the legacy display-mode migration. Its interface returns copies of saved positions rather than exposing the stored tables.
 - `settings.lua` declares four `runtime-per-user` settings:
   - `game-time-display-mode`: `floating` or `docked`.
   - `game-time-display-enabled`: show or hide the clock independently of its selected layout.
@@ -43,11 +44,11 @@ The clock caption refreshes every 60 game ticks. Floating-window edge maintenanc
 
 ## Persistent player state and compatibility
 
-Runtime state is stored in Factorio 2.x's `storage` table under `storage.ptplus`, keyed by player name.
+Runtime state is stored in Factorio 2.x's `storage` table under `storage.ptplus`, keyed by player name. `runtime/state.lua` owns access to this table and the per-player display settings; `control.lua` uses its small interface rather than manipulating stored player-state tables directly.
 
-The per-player state currently stores `loc1` and `loc2`, which retain recent floating-window positions. Keeping the previous location allows the resolution-change handler to scale the position from the old display resolution to the new one and provides a fallback for Factorio's GUI location buffering.
+The per-player state retains the existing `loc1` and `loc2` fields, which store recent floating-window positions. Keeping the previous location allows the resolution-change handler to scale the position from the old display resolution to the new one and provides a fallback for Factorio's GUI location buffering. The module returns copies when callers read either position, so GUI code cannot mutate saved state accidentally.
 
-The current display layout is stored in the `game-time-display-mode` runtime-per-user setting. Older releases stored it in `player_state.mode`; `on_configuration_changed` migrates a valid legacy value into the setting and clears the old field. It then rebuilds the player's GUI while retaining the saved floating position.
+The current display layout is stored in the `game-time-display-mode` runtime-per-user setting. Older releases stored it in `player_state.mode`; `runtime/state.lua` migrates a valid legacy value into the setting and clears the old field when `on_configuration_changed` runs. The GUI is then rebuilt while retaining the saved floating position. The storage namespace, player-name keys, `loc1`/`loc2` fields and setting names are unchanged.
 
 `on_init` initializes the state table for a new save and creates the UI for players already present. Player-created and player-joined events also initialise the player's UI.
 
@@ -71,7 +72,7 @@ Two scheduled callbacks handle recurring work: the clock refresh is registered w
 
 The production mod registers the remote interface `game-time-display-test` only when `factorio-game-time-display-tests` is present in `script.active_mods`. Normal gameplay therefore has no test interface or profiler calls.
 
-The test mod is under `tests/factorio-game-time-display-tests/`. Its `runtime-tests` scenario drives the test interface to check initialisation, floating/docked switching, position persistence and reset, shortcut behaviour, hiding/showing, the 60-tick clock update and update-timer profiling.
+The test mod is under `tests/factorio-game-time-display-tests/`. Its `runtime-tests` scenario drives the test interface to check initialisation, returning-player reinitialisation, floating/docked switching, position persistence and reset, legacy layout migration during a configuration change, shortcut behaviour, hiding/showing, the 60-tick clock update and update-timer profiling.
 
 The test scenario has its own `on_tick` handler to coordinate assertions. This does not change the production mod's scheduled update model.
 
