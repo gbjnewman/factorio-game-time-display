@@ -41,6 +41,7 @@ def create_fixture(root: Path, include_runtime: bool = True) -> dict:
         "settings.lua": "-- settings stage\n",
         "runtime/constants.lua": "return {}\n",
         "runtime/state.lua": "return {}\n",
+        "runtime/gui.lua": "return {}\n",
         "LICENSE": "MIT\n",
         "locale/en/default.cfg": "[mod-setting-name]\nexample=Example\n",
         "graphics/shortcut/clock-24.png": "clock 24",
@@ -76,6 +77,7 @@ def create_fixture(root: Path, include_runtime: bool = True) -> dict:
         "settings.lua\n"
         "runtime/constants.lua\n"
         "runtime/state.lua\n"
+        "runtime/gui.lua\n"
         "LICENSE\n"
         "thumbnail.png\n"
         "?runtime/**/*.lua\n"
@@ -107,6 +109,7 @@ class PackageManifestTests(unittest.TestCase):
                     "settings.lua",
                     "runtime/constants.lua",
                     "runtime/state.lua",
+                    "runtime/gui.lua",
                     "LICENSE",
                     "thumbnail.png",
                     "runtime/example.lua",
@@ -119,7 +122,7 @@ class PackageManifestTests(unittest.TestCase):
                 self.assertEqual(set(archive.namelist()), expected)
                 self.assertIsNone(archive.testzip())
 
-    def test_runtime_directory_contains_required_constants_without_optional_module(self) -> None:
+    def test_runtime_directory_contains_required_modules_without_optional_module(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             create_fixture(root, include_runtime=False)
@@ -132,7 +135,7 @@ class PackageManifestTests(unittest.TestCase):
                 for path in selected
                 if path.is_relative_to(root / "runtime")
             }
-            self.assertEqual(runtime_files, {"runtime/constants.lua", "runtime/state.lua"})
+            self.assertEqual(runtime_files, {"runtime/constants.lua", "runtime/state.lua", "runtime/gui.lua"})
 
     def test_required_pattern_must_match_a_file(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

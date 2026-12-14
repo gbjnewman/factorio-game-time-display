@@ -9,15 +9,16 @@ Factorio loads recognised entry-point files from the mod root. Keep those files 
 | Metadata | `info.json` | Mod identity, version, Factorio compatibility and dependencies |
 | Settings | `settings.lua` | Declare the per-player runtime settings |
 | Prototype/data | `data.lua` | Register the shortcut prototype and its icons |
-| Runtime | `control.lua` | Create the clock UI, manage player state and register runtime events |
+| Runtime | `control.lua` | Compose runtime modules and register runtime events |
 
 This mod does not currently need separate settings-update, data-update, data-final-fixes, prototype, compatibility or migration directories.
 
 ## Current source layout
 
-- `control.lua` contains the runtime implementation and event registrations. It loads the local constants table from `runtime/constants.lua` and Factorio's `mod-gui` module.
+- `control.lua` composes runtime modules and registers events. It delegates persistent player state to `runtime/state.lua` and clock presentation to `runtime/gui.lua`.
 - `runtime/constants.lua` returns a table containing the GUI element names, shortcut name, setting names, legacy GUI names and screen-edge snap margin. `control.lua` consumes these values through local bindings; the module introduces no globals.
 - `runtime/state.lua` owns the `storage.ptplus` player-state table, display-setting reads/writes, saved floating positions and the legacy display-mode migration. Its interface returns copies of saved positions rather than exposing the stored tables.
+- `runtime/gui.lua` owns clock caption formatting, floating/docked GUI creation and removal, shortcut visual state, position save/reset, edge snapping and resolution-change repositioning. Its sizing helper is local to the module.
 - `settings.lua` declares four `runtime-per-user` settings:
   - `game-time-display-mode`: `floating` or `docked`.
   - `game-time-display-enabled`: show or hide the clock independently of its selected layout.
@@ -72,13 +73,13 @@ Two scheduled callbacks handle recurring work: the clock refresh is registered w
 
 The production mod registers the remote interface `game-time-display-test` only when `factorio-game-time-display-tests` is present in `script.active_mods`. Normal gameplay therefore has no test interface or profiler calls.
 
-The test mod is under `tests/factorio-game-time-display-tests/`. Its `runtime-tests` scenario drives the test interface to check initialisation, returning-player reinitialisation, floating/docked switching, position persistence and reset, legacy layout migration during a configuration change, shortcut behaviour, hiding/showing, the 60-tick clock update and update-timer profiling.
+The test mod is under `tests/factorio-game-time-display-tests/`. Its `runtime-tests` scenario drives the test interface to check initialisation, returning-player reinitialisation, floating/docked switching, position persistence, right-click reset, resolution-change repositioning, legacy layout migration during a configuration change, shortcut behaviour, hiding/showing, the 60-tick clock update and update-timer profiling.
 
 The test scenario has its own `on_tick` handler to coordinate assertions. This does not change the production mod's scheduled update model.
 
 ## Published package
 
-The `.modfiles` manifest is the authoritative allowlist for the published ZIP. Required patterns must match at least one file; prefixing a pattern with `?` makes it optional. The manifest includes the current Factorio root files, the required `runtime/constants.lua` and `runtime/state.lua` modules, `LICENSE`, `thumbnail.png`, all graphics, locale `.cfg` files, optional future Factorio stage entry points and optional additional `runtime/**/*.lua` modules.
+The `.modfiles` manifest is the authoritative allowlist for the published ZIP. Required patterns must match at least one file; prefixing a pattern with `?` makes it optional. The manifest includes the current Factorio root files, the required `runtime/constants.lua`, `runtime/state.lua` and `runtime/gui.lua` modules, `LICENSE`, `thumbnail.png`, all graphics, locale `.cfg` files, optional future Factorio stage entry points and optional additional `runtime/**/*.lua` modules.
 
 The manifest deliberately excludes development-only content, including `tools/`, `tests/`, `docs/`, `.github/`, `portal/`, `release-baseline.json`, `README.md`, `AGENTS.md` and `TODO.md`.
 

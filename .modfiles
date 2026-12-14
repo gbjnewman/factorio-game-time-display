@@ -9,6 +9,7 @@ data.lua
 settings.lua
 runtime/constants.lua
 runtime/state.lua
+runtime/gui.lua
 LICENSE
 thumbnail.png
 
