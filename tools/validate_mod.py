@@ -23,7 +23,7 @@ ASSET_PATTERN = re.compile(
 REQUIRED_FILES = (
     "info.json",
     "control.lua",
-    "constants.lua",
+    "runtime/constants.lua",
     "data.lua",
     "settings.lua",
     "LICENSE",
