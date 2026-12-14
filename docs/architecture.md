@@ -77,6 +77,8 @@ The test scenario has its own `on_tick` handler to coordinate assertions. This d
 
 ## Published package
 
-The current package builder is `scripts/validate_mod.py`. It validates metadata, required files, referenced assets, localisation, runtime cadence and changelog structure, then creates a ZIP with one top-level directory named `<mod-name>_<version>`.
+The `.modfiles` manifest is the authoritative allowlist for the published ZIP. Required patterns must match at least one file; prefixing a pattern with `?` makes it optional. The manifest includes the current Factorio root files, `LICENSE`, `thumbnail.png`, all graphics, locale `.cfg` files, optional future Factorio stage entry points and optional `runtime/**/*.lua` modules.
 
-The package includes the required Factorio files plus the contents of `graphics/` and `locale/`. Development scripts, tests, documentation, GitHub workflows and Mod Portal source files are not included. The explicit `.modfiles` allowlist is planned for Block 2 in `TODO.md`; until then, the Python package builder is the source of truth for the package boundary.
+The manifest deliberately excludes development-only content, including `scripts/`, `tests/`, `docs/`, `tools/`, `.github/`, `portal/`, `release-baseline.json`, `README.md`, `AGENTS.md` and `TODO.md`.
+
+`scripts/validate_mod.py` resolves the manifest, confirms all required game files are selected, and builds the ZIP with one top-level directory named `<mod-name>_<version>`. It also checks metadata, referenced assets, localisation, runtime cadence and changelog structure. Before returning success, it compares the archive's exact file set against the resolved manifest, so an omitted or unexpected file fails validation.
