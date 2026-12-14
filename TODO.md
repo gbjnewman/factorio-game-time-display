@@ -143,7 +143,7 @@ The following reflects the repository tree and source inspected before this plan
 
 ### Block 6 — Extract clock and GUI responsibilities
 
-**Status: Implementation complete — CI verification pending.**
+**Status: Complete — merged in [PR #16](https://github.com/gbjnewman/factorio-game-time-display/pull/16); full CI passed, including 59 Factorio headless runtime assertions.**
 
 **Scope**
 
@@ -164,6 +164,8 @@ The following reflects the repository tree and source inspected before this plan
 - No every-tick clock update is introduced.
 
 ### Block 7 — Separate event handling from the root entry point
+
+**Status: Implementation complete — CI verification pending.**
 
 **Scope**
 
